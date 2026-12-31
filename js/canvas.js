@@ -7,11 +7,11 @@
   const SIZES = [4, 6, 8, 12];
   // [id, width, hidden]. Each persona starts with the question they open the tool to answer.
   const START = {
-    admin: [["needs", 8], ["changed", 4], ["metrics", 12], ["map", 6], ["money", 6], ["work", 8], ["announcements", 4]],
-    lead: [["needs", 8], ["changed", 4], ["work", 6], ["map", 6], ["metrics", 12], ["money", 8], ["announcements", 4]],
-    finance: [["money", 12], ["needs", 8], ["changed", 4], ["metrics", 12], ["work", 6], ["map", 6], ["announcements", 12, true]],
-    gov: [["needs", 6], ["changed", 6], ["map", 8], ["work", 4], ["money", 12], ["metrics", 12], ["announcements", 12, true]],
-    external: [["needs", 8], ["changed", 4], ["map", 12], ["work", 12, true], ["metrics", 12, true], ["announcements", 12, true]],
+    admin: [["metrics", 12], ["map", 8], ["needs", 4], ["changed", 4], ["work", 8], ["money", 6], ["announcements", 6]],
+    lead: [["metrics", 12], ["map", 8], ["needs", 4], ["changed", 4], ["work", 8], ["money", 6], ["announcements", 6]],
+    finance: [["metrics", 12], ["map", 8], ["needs", 4], ["money", 8], ["changed", 4], ["work", 6], ["announcements", 6, true]],
+    gov: [["metrics", 12], ["map", 8], ["needs", 4], ["changed", 4], ["work", 8], ["money", 12], ["announcements", 12, true]],
+    external: [["map", 8], ["needs", 4], ["changed", 4], ["work", 8, true], ["metrics", 12, true], ["announcements", 6, true]],
   };
   const item = (id, size, hidden) => ({ id, size, hidden: hidden === true });
   const copy = (l) => l.map((x) => item(x.id, x.size, x.hidden));

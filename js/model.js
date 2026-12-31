@@ -696,7 +696,7 @@ nav: internal ? ["today", "map", "work", "money", "admin"] : persona.id === "gov
 
   /* Search. Built from the view, so it can only find what this persona may see. */
 
-const TAB_TITLES = { today: "Today", map: "Map", work: "Work", money: "Money", admin: "Admin" };
+const TAB_TITLES = { today: "Program", map: "Map", work: "Work", money: "Money", admin: "Admin" };
   function searchIndex(v) {
     const s = v.s, out = [];
     const person = (id) => (s.people.find((p) => p.id === id) || {}).name || "";

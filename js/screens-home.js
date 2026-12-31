@@ -4,7 +4,7 @@
   const G = root.Ground, U = root.GroundUI, M = root.GroundModel, C = root.GroundCanvas;
   const { esc, money, plural, status, shortDate, stampText, date } = U;
 
-  const NAMES = { needs: "Needs you", changed: "What changed", money: "Money", metrics: "How it is going", map: "TDL health", work: "Coming up", announcements: "Announcements" };
+  const NAMES = { needs: "Needs you", changed: "What changed", money: "Money", metrics: "Program metrics", map: "TDLs by customer", work: "Coming up", announcements: "Announcements" };
   const WIDTHS = [[4, "1/3", "one third"], [6, "1/2", "half"], [8, "2/3", "two thirds"], [12, "Full", "full"]];
   const store = U.store;
 
@@ -45,7 +45,7 @@
     return U.row({ key: w.key, ...c, title: w.title, href: hrefFor(ctx, w), side: side(ctx, w), detail: `${esc(what)}${money2}${t && w.cls !== "breaks" ? `<span class="sep">, </span><a class="soft" href="#/tdl/${t.id}">${esc(t.id)} ${esc(t.name)}</a>` : ""}` });
   }
   function needs(ctx) {
-    const v = ctx.v, list = needsOf(v), cap = ctx.density === "compact" ? 9 : 6, top = list.slice(0, cap), left = list.length - top.length;
+    const v = ctx.v, list = needsOf(v), cap = ctx.density === "compact" ? 6 : 4, top = list.slice(0, cap), left = list.length - top.length;
     if (!list.length) return { n: 0, fresh: live(v), body: U.teach({ what: "Nothing needs you.", who: "Approvals, questions, late work, and money breaks land here as soon as they are yours.", good: "Empty is what good looks like." }) };
     const groups = M.GROUPS.map(([id, name]) => ({ name: id !== "later" && !v.internal ? "Blocks the program team" : name, items: top.filter((w) => w.group === id) })).filter((g) => g.items.length);
     return { n: list.length, fresh: live(v), body: `${groups.map((g) => `<h3 class="grp">${esc(g.name)}</h3><ul>${g.items.map((w) => needRow(ctx, w)).join("")}</ul>`).join("")}<p class="more"><a href="#/work?scope=mine">${left ? `${M.cap(M.word(left))} more in Work` : "Open the full queue in Work"}</a></p>` };
@@ -61,7 +61,7 @@
       const items = g.items.slice().sort((a, b) => small(a) - small(b) || (a.at < b.at ? 1 : -1));
       return { ...g, items, minor: small(items[0]), at: items[0].at, own: mine(g.tdl) && !small(items[0]) };
     }).sort((a, b) => b.own - a.own || a.minor - b.minor || (a.at < b.at ? 1 : -1));
-    const open = all === v.persona.id, cap = ctx.density === "compact" ? 7 : 5, shown = open ? groups : groups.slice(0, cap), per = open ? Infinity : 1;
+    const open = all === v.persona.id, cap = ctx.density === "compact" ? 5 : 3, shown = open ? groups : groups.slice(0, cap), per = open ? Infinity : 1;
     const one = (r) => `<li><a href="${door(ctx, r.id)}">${esc(r.title)}</a><span>${esc(r.actor === me ? r.text.replace(U.nameOf(v, me), "You") : r.text)}, <span class="nw">${esc(shortDate(r.at))}</span>.</span>${r.note ? ` <q>${esc(r.note)}</q>` : ""}</li>`;
     const extra = (g) => (g.items.length > per ? `<li class="muted">and ${esc(M.word(g.items.length - per))} more</li>` : "");
     return { n: d.total, fresh: live(v), body: `<p class="since">Since ${esc(stampText(since.at))}</p>
@@ -84,20 +84,46 @@
       <div class="two">${src(m.contract, "Contract file", P.contractFileAsOf)}${src(m.ledger, "Cost ledger", P.ledgerAsOf)}</div>${line}</div>` };
   }
 
-  /* Metrics: the number is the button, and the button is the definition */
+  /* Metrics strip: present, not main. Every number is a door, every definition one click. */
   function metrics(ctx) {
-    const v = ctx.v, list = M.metrics(v), has = list.filter((m) => m.ok !== null), none = list.filter((m) => m.ok === null);
-    return { fresh: live(v), body: `<div class="figs">${has.map((m) => `<button type="button" class="fig" data-act="metric" data-id="${m.id}" id="metric-${m.id}"><b>${esc(m.display)}</b><span class="fig-l">${esc(m.name)}</span>${status(m.ok ? "Pass" : "Watch", m.status)}</button>`).join("")}</div>
-      <p class="quiet">Pick a number to see how it is counted.${none.map((m) => ` <button type="button" class="linkish" data-act="metric" data-id="${m.id}" id="metric-${m.id}">${esc(m.name)}</button> has no number in this view.`).join("")}</p>` };
+    const v = ctx.v, list = M.metrics(v);
+    const due = v.deliverables.filter((d) => d.due <= v.asOf), acc = due.filter((d) => d.state === "Approved").length;
+    const rate = due.length ? Math.round((acc / due.length) * 100) : 100;
+    const open = (l) => l.filter((r) => !M.isTerminal(r)).length;
+    const exc = M.queue(v, { scope: "mine" }).filter((w) => w.cls !== "later").length;
+    const item = (href, big, label, note) => `<a class="strip-i" href="${href}"><b>${esc(big)}</b><span>${esc(label)}</span><small>${note}</small></a>`;
+    const strip = [
+      item("#/work?scope=all&module=deliverable&state=Approved", `${acc} of ${due.length}`, "Deliverables accepted of due", `${status(rate >= 98 ? "On track" : rate >= 90 ? "Watch" : "At risk")} ${rate}%`),
+      item("#/work?scope=all&module=tr", String(open(v.trs)), "Trip reports open", `${v.trs.filter((r) => r.state === "Approved").length} approved`),
+      item("#/work?scope=all&module=tar", String(open(v.tars)), "Travel authorizations open", "Counted apart from trip reports"),
+      item("#/work?scope=mine", String(exc), "Open exceptions for you", exc ? "Needs you, beside the map" : "Nothing waiting"),
+      v.money ? item("#/money", money(v.internal ? v.money.ledger : v.money.contract), "Funded", `${money(v.internal ? v.money.billed : v.money.invoiced)} ${v.internal ? "billed" : "invoiced"}`) : "",
+    ].join("");
+    const figs = list.filter((m) => m.ok !== null).map((m) => `<button type="button" class="fig" data-act="metric" data-id="${m.id}" id="metric-${m.id}"><b>${esc(m.display)}</b><span class="fig-l">${esc(m.name)}</span>${status(m.ok ? "Pass" : "Watch", m.status)}</button>`).join("");
+    return { fresh: `${live(v)}${v.internal ? ` ${U.fresh("snapshot", v.s.snapshot.asOf)}` : ""}`, body: `<div class="strip">${strip}</div><div class="figs figs-sm">${figs}<button type="button" class="linkish" data-act="defs" data-ids="tar,tr,health,snapshot">What these words mean</button></div>` };
   }
 
-  /* Map in words */
+  /* The program map on the front door. Every TDL carded, grouped by customer. */
   function map(ctx) {
-    const v = ctx.v;
-    return { fresh: live(v), body: `<div class="well${v.tdls.length === 1 ? " well-1" : ""}">${v.customers.map((c) => `<div class="wl"><h3>${esc(c.name)}</h3><ul>${v.tdls.filter((t) => t.customer === c.id).map((t) => {
-      const h = M.tdlSentence(v, t.id);
-      return `<li><a href="#/tdl/${t.id}" title="${esc(h.lead)}"><b>${t.id}</b> <span class="wl-n">${esc(t.name)}</span>${status(h.verdict)}</a>${v.tdls.length === 1 ? `<p class="quiet">${esc(h.lead)} ${esc(h.rest)}</p>` : ""}</li>`;
-    }).join("")}</ul></div>`).join("")}</div><p class="more"><a href="#/map">Open the Map</a></p>` };
+    const v = ctx.v, groups = M.mapTiles(v);
+    const rank = { "At risk": 0, Watch: 1, "On track": 2 };
+    const healthOf = (t) => t.health || { label: M.tdlSentence(v, t.tdl.id).verdict };
+    const tile = (t) => {
+      const id = t.tdl.id, h = healthOf(t), m = t.money;
+      const counts = [["late", "late"], ["soon", "due soon"], ["tars", "TARs"], ["trs", "trip reports"]].filter(([k]) => m || k === "late" || k === "soon")
+        .map(([k, label]) => `<a href="${k === "late" || k === "soon" ? `#/work?scope=all&module=deliverable&tdl=${id}&flag=${k}` : `#/tdl/${id}?at=travel`}" data-count="${k}" aria-label="${t.live[k]} ${label}, ${id}"><b>${t.live[k]}</b><span>${label}</span></a>`).join("");
+      const moved = t.moved.length ? `<span class="pt-delta" title="Since ${shortDate(v.s.snapshot.asOf)} snapshot: ${t.moved.map((x) => `${x.key} ${x.live}, was ${x.snap}`).join("; ")}">Moved ${shortDate(v.s.snapshot.asOf)}</span>` : "";
+      return `<li class="ptile ptile-${h.label === "At risk" ? "risk" : h.label === "Watch" ? "watch" : "ontrack"}" data-tile="${id}">
+        <p class="pt-st">${status(h.label)}${moved}<span>${id} <a href="${ctx.peek(id)}">Inspect</a></span></p>
+        <h3><a href="#/tdl/${id}">${esc(t.tdl.name)}</a></h3><p class="pt-lead">${v.people.some((x) => x.id === t.tdl.lead) ? `Led by ${U.who(v, t.tdl.lead)}` : ""}</p>
+        <p class="pt-n">${counts}<a href="#/map?view=documents&tdl=${id}" aria-label="${t.accepted.length} accepted, ${id}"><b>${t.accepted.length}</b><span>accepted</span></a></p>
+        <p class="pt-foot">${m ? `<a href="#/tdl/${id}?at=money">${money(m.funded)} funded</a><span>${v.internal ? `${U.pct(m.burn)} billed` : `of ${money(m.ceiling)} ceiling`}</span>` : ""}</p></li>`;
+    };
+    const body = groups.map((g) => {
+      const worst = g.tiles.map(healthOf).sort((a, b) => rank[a.label] - rank[b.label])[0];
+      return `<section class="pgroup" aria-label="${esc(g.customer.name)}"><header><h3>${esc(g.customer.name)}</h3><p>${plural(g.tiles.length, "TDL")} ${worst ? status(worst.label) : ""}${v.people.some((x) => x.id === g.customer.approver) ? ` Approver ${U.who(v, g.customer.approver)}` : ""}</p></header><ul class="ptiles">${g.tiles.map(tile).join("")}</ul></section>`;
+    }).join("");
+    return { n: v.tdls.length, fresh: `${live(v)}${v.internal ? ` ${U.fresh("snapshot", v.s.snapshot.asOf)}` : ""}`, body: `${body}<p class="more"><a href="#/map">Open Map: TDL, Org, Subk</a></p>` };
   }
 
   /* Coming up: yours with time left. If you have none, what the program sees next. */
@@ -146,11 +172,14 @@
     const rest = `${others.length ? `With other people: ${M.join(others)}. ` : ""}${h.tail}`;
     const quietNeeds = away.some((x) => x.id === "needs") ? needsOf(v).length : 0;
     const note = quietNeeds ? `<p class="cv-note">Needs you is hidden and holds ${esc(plural(quietNeeds, "thing"))}. <a href="#/work?scope=mine">See ${quietNeeds === 1 ? "it" : "them"} in Work</a></p>` : "";
-    const bar = `<div class="cv-bar${on ? " on" : ""}">${on ? '<p><b>Arrange your Today</b> <span>Drag, resize, or hide. It saves as you go, for this persona only. The sentence above always stays.</span></p>' : note}
+    const bar = `<div class="cv-bar${on ? " on" : ""}">${on ? '<p><b>Arrange your Program</b> <span>Drag, resize, or hide. It saves as you go, for this persona only. The sentence above always stays.</span></p>' : note}
       ${on ? '<button type="button" class="btn" data-act="layout-reset" id="layout-reset">Reset layout</button>' : ""}<button type="button" class="${on ? "btn primary" : "quiet-btn"}" data-act="arrange" id="arrange" aria-pressed="${on}">${on ? "Done" : "Arrange"}</button>
       ${on && away.length ? `<div class="cv-tray" id="tray"><span>Hidden:</span>${away.map((x) => `<button type="button" class="tool" data-act="mod-show" data-id="${x.id}" id="mod-show-${x.id}" aria-label="Show ${esc(NAMES[x.id])}">Show ${esc(NAMES[x.id])}</button>`).join("")}${note}</div>` : ""}</div>`;
     const canvas = seen.length ? seen.map((x, i) => block(ctx, x, i, seen.length, on)).join("") : `<div class="mod cv" data-size="12">${U.teach({ what: "Every module is hidden.", who: "You hid them. Pick Arrange to bring any of them back, or reset the layout.", good: "The sentence above still tells you what needs you." })}</div>`;
-    return { title: "Today", html: `${U.hero({ ...h, context, rest })}${bar}<div id="canvas" class="canvas${on ? " arranging" : ""}">${canvas}</div>` };
+    const clauses = h.parts.map((x) => `<a href="${x.href}" data-part="${x.key}" data-n="${x.n}">${esc(x.text)}</a>`);
+    const say = clauses.length ? `${M.cap(M.join(clauses))}.` : esc(h.lead);
+    const head = `<section class="hero prog-head"><div><p class="verdict">${status(h.verdict)}<span>Program View</span></p><h1 tabindex="-1">${esc(v.program.name)}</h1><p class="prog-ctx">${context}${v.internal ? ` ${U.fresh("snapshot", v.s.snapshot.asOf)}` : ""}</p></div><p class="hero-say">${say}</p></section>`;
+    return { title: "Program", html: `${head}${bar}<div id="canvas" class="canvas${on ? " arranging" : ""}">${canvas}</div>` };
   };
 
   /* Motion. Modules glide from where they were to where they are, and only then. */
@@ -271,8 +300,8 @@
   G.after((main, ctx) => { if (ctx.path[0] !== "today") { arranging = ""; all = ""; grab = null; } });
 
   G.command((ctx) => [
-    { id: "today-arrange", label: "Arrange Today", hint: "Move, resize, or hide modules", run: (api) => { arranging = api.ctx().v.persona.id; if (api.ctx().path[0] === "today") api.draw(); else api.go("#/today"); } },
-    { id: "today-reset", label: "Reset the Today layout", hint: "Back to where it started", run: (api) => { save(api.ctx().v.persona.id, null); if (api.ctx().path[0] === "today") api.draw(); api.toast("Layout is back to where it started."); } },
+    { id: "today-arrange", label: "Arrange Program", hint: "Move, resize, or hide modules", run: (api) => { arranging = api.ctx().v.persona.id; if (api.ctx().path[0] === "today") api.draw(); else api.go("#/today"); } },
+    { id: "today-reset", label: "Reset the Program layout", hint: "Back to where it started", run: (api) => { save(api.ctx().v.persona.id, null); if (api.ctx().path[0] === "today") api.draw(); api.toast("Layout is back to where it started."); } },
     ...(M.digest(ctx.v, sinceOf(ctx.v).at).total ? [{ id: "today-caught-up", label: "I am caught up", hint: "Clear What changed", run: (api) => { catchUp(api, M.latest(api.ctx().v), ""); api.toast("You are caught up."); } }] : []),
   ]);
 })(window);
