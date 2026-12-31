@@ -3,36 +3,43 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HII Ground revamp prototype</title>
+<title>Ground prototype</title>
 <meta name="description" content="Prototype on invented data. Not connected to any real system.">
 <link rel="icon" href="data:,">
+<link rel="preload" href="fonts/public-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/lane-today.css">
+<link rel="stylesheet" href="css/lane-map.css">
+<link rel="stylesheet" href="css/lane-work.css">
+<link rel="stylesheet" href="css/lane-money.css">
+<link rel="stylesheet" href="css/lane-admin.css">
 </head>
-<body>
-<header class="top">
-  <div class="bar">
-    <a class="brand" href="#/home">HII Ground <span>Prototype, invented data</span></a>
-    <div class="searchbox">
-      <label class="sr" for="search">Search everything</label>
-      <input id="search" type="search" role="combobox" aria-expanded="false" aria-controls="results" aria-autocomplete="list" autocomplete="off" placeholder="Search a name, ID, document, or dollar figure">
-      <div id="results" role="listbox" aria-label="Search results" hidden></div>
-      <span class="sr" role="status" id="search-count"></span>
-    </div>
-    <label class="viewing">Viewing as <select id="persona"></select></label>
-  </div>
+<body data-density="comfortable">
+<header class="top"><div class="bar">
+  <a class="brand" href="#/today">Ground</a>
   <nav id="nav" class="nav" aria-label="Main"></nav>
-</header>
+  <button type="button" class="search" id="search" data-act="palette">Search, ask, or do <kbd>Ctrl K</kbd></button>
+  <label class="viewing"><span class="sr">Viewing as</span> <select id="persona"></select></label>
+</div></header>
 <main id="main"></main>
-<footer class="foot"><p>Demo date Jan 15, 2027. Every person, code, and figure is made up. Roles are shown, not enforced. <span id="changes"></span> <button type="button" class="linkish" id="reset" data-act="reset" hidden>Reset the demo</button></p></footer>
+<aside id="drawer" aria-label="Record detail" aria-hidden="true"></aside>
+<footer class="foot"><span>Prototype on invented data. Demo date Jan 15, 2027. Roles are shown, not enforced.</span> <span id="changes"></span> <button type="button" class="linkish" id="density" data-act="density"></button> <button type="button" class="linkish" id="reset" data-act="reset" hidden>Reset the demo</button></footer>
 <dialog id="dlg" aria-label="Details"></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 <noscript><p>This prototype needs JavaScript.</p></noscript>
 <script src="data/seed.js"></script>
 <script src="js/model.js"></script>
+<script src="js/orient.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/ground.js"></script>
+<script src="js/canvas.js"></script>
 <script src="js/screens-home.js"></script>
+<script src="js/screens-map.js"></script>
 <script src="js/screens-modules.js"></script>
 <script src="js/screens-money.js"></script>
+<script src="js/screens-admin.js"></script>
+<script src="js/helper.js"></script>
+<script src="js/palette.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

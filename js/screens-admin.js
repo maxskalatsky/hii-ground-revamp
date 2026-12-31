@@ -1,0 +1,1 @@
+(function (root) { "use strict"; const G = root.Ground, t = (n) => () => ({ title: n, html: `<h1 tabindex="-1">${n}</h1>` }); G.screens.admin = t("Admin"); G.screens.workflow = t("Workflow"); })(window);

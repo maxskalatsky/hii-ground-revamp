@@ -1,0 +1,1 @@
+(function (root) { "use strict"; const G = root.Ground; if (!G) return; const t = (n) => () => ({ title: n, html: `<h1 tabindex="-1">${n}</h1>` }); G.screens.ask = t("Ask"); G.records.definition = t("Definition"); })(typeof window !== "undefined" ? window : globalThis);

@@ -1,0 +1,1 @@
+(function (root) { "use strict"; const G = root.Ground, t = (n) => () => ({ title: n, html: `<h1 tabindex="-1">${n}</h1>` }); G.screens.map = t("Map"); G.records.person = t("Person"); G.records.subcontractor = t("Subcontractor"); G.records.vendor = t("Vendor"); G.records.document = t("Document"); })(window);
