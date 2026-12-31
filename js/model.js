@@ -205,6 +205,9 @@
       ["required", "signature", "editInPlace", "actEarly", "pinned", "assignee", "backup"].forEach((k) => { if (k in p) st[k] = p[k]; });
       if (!st.assignee && had) { st.unassignedSince = s.program.asOf; st.lastHolder = had; }
       if (st.assignee) { delete st.unassignedSince; delete st.lastHolder; }
+      const label = (id) => (id ? s.people.find((x) => x.id === id).name : "Empty");
+      if ("assignee" in p && (p.assignee || null) !== (had || null)) note(s, wf, a.who, `${st.assignee ? "Filled" : "Cleared"} the ${st.name}`, label(had), label(st.assignee), false);
+      else note(s, wf, a.who, `Changed the ${st.name}`, "Saved", "Saved", false);
       if (st.backup) delete st.noBackupSince;
       else if (!st.noBackupSince) st.noBackupSince = s.program.asOf;
       if (!st.required && !st.assignee) {
@@ -224,6 +227,7 @@
       code.money[line.period].etc = Math.max(0, code.money[line.period].etc - line.billed);
       b.status = "Resolved"; b.resolvedOn = s.program.asOf; b.tdl = code.tdl;
       b.note = `Mapped to ${code.id}.` + (a.note ? ` ${String(a.note).slice(0, 300)}` : "");
+      note(s, b, a.who, "Settled the break", "Open", "Resolved", false, b.note);
       return { ok: true };
     },
     resolveBreak(s, a) {
@@ -243,6 +247,7 @@
         s.carry.find((c) => c.tdl === b.tdl).opening = gap.b;
       }
       b.status = "Resolved"; b.resolvedOn = s.program.asOf; b.note = text;
+      note(s, b, a.who, "Settled the break", "Open", "Resolved", false, text);
       return { ok: true };
     },
     noteBreak(s, a) {
@@ -251,7 +256,9 @@
       const text = String(a.note || "").trim().slice(0, 300);
       if (!text) return no("Write a note first.");
       b.note = text;
+      const was = b.status;
       if (b.status === "Open") b.status = "In progress";
+      note(s, b, a.who, "Added a note", was, b.status, false, text);
       return { ok: true };
     },
     matchSub(s, a) {
@@ -259,6 +266,7 @@
       if (!sub || !["admin", "finance"].includes(personaOf(s, a.who))) return no("Only finance or an admin can match vendors.");
       if (!s.vendors.some((v) => v.id === a.vendor)) return no("Pick a vendor ID.");
       if (s.subs.some((x) => x.vendor === a.vendor && x.id !== sub.id)) return no("That vendor ID already belongs to another subcontractor.");
+      note(s, sub, a.who, "Matched a Vendor ID", sub.vendor || "Unmatched", a.vendor, false);
       sub.vendor = a.vendor; sub.unmatchedSince = null;
       return { ok: true };
     },
@@ -420,16 +428,15 @@
     };
     const v = {
       s, persona, person, internal, asOf: s.program.asOf, rules: s.rules, program: s.program,
-      nav: internal ? ["home", "work", "tdls", "deliverables", "travel", "procurement", "financial", "documents", "admin"]
-        : persona.id === "gov" ? ["home", "work", "tdls", "deliverables", "travel", "procurement", "financial", "documents"]
-          : ["home", "work", "tdls", "deliverables", "documents"],
+nav: internal ? ["today", "map", "work", "money", "admin"] : persona.id === "gov" ? ["today", "map", "work", "money"] : ["today", "map", "work"],
       tdls: scoped ? s.tdls.filter((t) => scoped.includes(t.id)) : s.tdls,
       deliverables: cut("deliverable"),
       tars: persona.id === "external" ? [] : cut("tar"),
       trs: persona.id === "external" ? [] : cut("tr"),
       chains: persona.id === "external" ? [] : cut("chain"),
       invoices: persona.id === "external" ? [] : cut("invoice"),
-      documents: s.documents.filter((d) => internal || (d.state === "Final" && (persona.id === "gov" ? d.audience !== "internal" : d.audience === "external" && scoped.includes(d.tdl)))),
+      workshare: s.workshare.filter((x) => persona.id !== "external" && inScope(x)),
+      documents: s.documents.map((d) => (internal ? d : { ...d, audit: d.audit.filter((a) => a.gov) })).filter((d) => internal || (d.state === "Final" && (persona.id === "gov" ? d.audience !== "internal" : d.audience === "external" && scoped.includes(d.tdl)))),
       codes: internal ? s.codes : [],
       recon: internal ? s.recon : [],
       workflows: internal ? s.workflows : [],
@@ -440,8 +447,8 @@
       importExceptions: internal ? s.importExceptions : [],
       invites: internal ? s.invites : [],
     };
-    const subIds = new Set(v.chains.map((c) => c.sub));
-    v.subs = internal ? s.subs : s.subs.filter((x) => subIds.has(x.id)).map((x) => ({ id: x.id, name: x.name }));
+    const subIds = new Set(v.chains.map((c) => c.sub).concat(persona.id === "external" ? [] : v.workshare.map((x) => x.sub)));
+    v.subs = internal ? s.subs : s.subs.filter((x) => subIds.has(x.id)).map((x) => ({ id: x.id, name: x.name, audit: [] }));
     if (internal) v.people = s.people;
     else {
       const seen = new Set([person.id]);
@@ -491,8 +498,12 @@
     if (late) why.push(`${late} late deliverable${late === 1 ? "" : "s"}`);
     if (breaks.length) why.push(`${breaks.length} open reconciliation break${breaks.length === 1 ? "" : "s"}`);
     if (burn > v.rules.burnWatch) why.push(`burn above ${v.rules.burnWatch} percent`);
+    const stuck = v.chains.filter((c) => c.tdl === t.id && isStuck(v, c)).length;
+    if (stuck) why.push(`${stuck} stuck purchase${stuck === 1 ? "" : "s"}`);
+    const nobody = v.tars.filter((r) => r.tdl === t.id && !isTerminal(r) && !holder(v.s, "tar", r).person).length;
+    if (nobody) why.push(`${nobody} travel request${nobody === 1 ? "" : "s"} with no reviewer`);
     const label = late >= v.rules.lateForAtRisk ? "At risk" : why.length ? "Watch" : "On track";
-    return { label, why: why.length ? why.join(", ") : "Nothing late, no open breaks" };
+    return { label, why: why.length ? why.join(", ") : "Nothing late, stuck, or open" };
   }
   function tdlMoney(v, id, sel) {
     const s = v.s;
@@ -520,7 +531,7 @@
   /* Work: one list feeds Home, My Work, and the Open Items number */
 
   const LABEL = { deliverable: "Deliverable", tar: "Travel request", tr: "Trip report", chain: "Procurement", invoice: "Invoice" };
-  const HREF = { deliverable: "#/deliverables/", tar: "#/travel/", tr: "#/travel/", chain: "#/procurement/", invoice: "#/financial/invoices/" };
+  const HREF = { deliverable: "#/record/", tar: "#/record/", tr: "#/record/", chain: "#/record/", invoice: "#/record/" };
   const GROUPS = [
     ["government", "Blocks the government", "They cannot act until you do."],
     ["team", "Blocks your team", "Someone on the program is waiting on you."],
@@ -538,17 +549,17 @@
     if (v.persona.id === "admin") {
       openRoles(s).forEach(({ wf, step, index }) => {
         const held = s[TYPES[wf.type]].filter((r) => r.step === index && !isTerminal(r)).length;
-        add({ key: `role-${wf.id}-${index}`, rank: 0, kind: "Unassigned role", id: wf.id, title: `${step.name} on ${wf.name} has nobody in it`, detail: held ? `Holds up ${plural(held, "record")}` : "Nothing is waiting there yet", group: "team", since: step.unassignedSince, age: days(step.unassignedSince || v.asOf, v.asOf), ageText: "open", href: `#/admin/workflows/${wf.id}` });
+        add({ key: `role-${wf.id}-${index}`, rank: 0, kind: "Unassigned role", id: wf.id, title: `${step.name} on ${wf.name} has nobody in it`, detail: held ? `Holds up ${plural(held, "record")}` : "Nothing is waiting there yet", group: "team", since: step.unassignedSince, age: days(step.unassignedSince || v.asOf, v.asOf), ageText: "open", href: `#/admin/${wf.id}` });
       });
-      missingBackups(s).forEach(({ wf, step, index }) => add({ key: `backup-${wf.id}-${index}`, rank: 6, kind: "No backup", id: wf.id, title: `${step.name} on ${wf.name} has no backup`, detail: step.assignee ? `${nameOf(step.assignee)} is the only reviewer` : "No reviewer either", group: "later", since: step.noBackupSince, age: days(step.noBackupSince || v.asOf, v.asOf), ageText: "open", href: `#/admin/workflows/${wf.id}` }));
-      s.importExceptions.forEach((x) => add({ key: x.id, rank: 5, kind: "Import exception", id: x.id, title: x.title, detail: x.detail, group: "team", since: x.since, age: days(x.since, v.asOf), ageText: "open", href: "#/admin?tab=readiness" }));
+      missingBackups(s).forEach(({ wf, step, index }) => add({ key: `backup-${wf.id}-${index}`, rank: 6, kind: "No backup", id: wf.id, title: `${step.name} on ${wf.name} has no backup`, detail: step.assignee ? `${nameOf(step.assignee)} is the only reviewer` : "No reviewer either", group: "later", since: step.noBackupSince, age: days(step.noBackupSince || v.asOf, v.asOf), ageText: "open", href: `#/admin/${wf.id}` }));
+      s.importExceptions.forEach((x) => add({ key: x.id, rank: 5, kind: "Import exception", id: x.id, title: x.title, detail: x.detail, group: "team", since: x.since, age: days(x.since, v.asOf), ageText: "open", href: "#/admin" }));
     }
     if (["admin", "finance"].includes(v.persona.id)) {
       s.recon.filter((b) => b.status !== "Resolved" && (v.persona.id === "admin" || personaOf(s, b.owner) === "finance")).forEach((b) => {
         const x = breakValues(s, b);
-        add({ key: b.id, rank: b.kind === "unmapped" ? 2 : 1, kind: b.kind === "unmapped" ? "Unmapped money" : "Reconciliation break", id: b.id, title: b.title, detail: b.scope, amount: Math.abs(x.delta), group: "money", owner: b.owner, since: b.firstSeen, age: days(b.firstSeen, v.asOf), ageText: "open", href: `#/financial/recon/${b.id}` });
+        add({ key: b.id, rank: b.kind === "unmapped" ? 2 : 1, kind: b.kind === "unmapped" ? "Unmapped money" : "Reconciliation break", id: b.id, title: b.title, detail: b.scope, amount: Math.abs(x.delta), group: "money", owner: b.owner, since: b.firstSeen, age: days(b.firstSeen, v.asOf), ageText: "open", href: `#/record/${b.id}` });
       });
-      s.subs.filter((x) => !x.vendor).forEach((x) => add({ key: x.id, rank: 3, kind: "Unmatched vendor", id: x.id, title: `${x.name} has no Vendor ID`, detail: `${plural(s.chains.filter((c) => c.sub === x.id).length, "procurement chain")} use this subcontractor`, group: "money", since: x.unmatchedSince, age: days(x.unmatchedSince, v.asOf), ageText: "open", href: "#/procurement?tab=vendors" }));
+      s.subs.filter((x) => !x.vendor).forEach((x) => add({ key: x.id, rank: 3, kind: "Unmatched vendor", id: x.id, title: `${x.name} has no Vendor ID`, detail: `${plural(s.chains.filter((c) => c.sub === x.id).length, "procurement chain")} use this subcontractor`, group: "money", since: x.unmatchedSince, age: days(x.unmatchedSince, v.asOf), ageText: "open", href: "#/map?view=vendors" }));
     }
     [["deliverable", v.deliverables], ["tar", v.tars], ["tr", v.trs], ["chain", v.chains], ["invoice", v.invoices]].forEach(([type, list]) => list.forEach((r) => {
       if (isTerminal(r)) return;
@@ -575,7 +586,7 @@
       }
     }));
     v.actionItems.forEach((a) => add({ key: a.id, rank: 5, kind: "Action item", id: a.id, title: a.title, detail: `Asked by ${nameOf(a.by)}`, group: "team", since: a.since, age: days(a.since, v.asOf), ageText: "open", href: "#/work", action: a.id }));
-    if (v.persona.id === "external") v.requests.filter((q) => q.state === "Open").forEach((q) => add({ key: q.id, rank: 3, kind: "Question for you", id: q.id, title: q.question, tdl: q.tdl, detail: `${q.record}, asked by ${nameOf(q.askedBy)}`, group: "team", since: q.since, age: days(q.since, v.asOf), ageText: "waiting", href: `#/deliverables/${q.record}`, act: "Respond" }));
+    if (v.persona.id === "external") v.requests.filter((q) => q.state === "Open").forEach((q) => add({ key: q.id, rank: 3, kind: "Question for you", id: q.id, title: q.question, tdl: q.tdl, detail: `${q.record}, asked by ${nameOf(q.askedBy)}`, group: "team", since: q.since, age: days(q.since, v.asOf), ageText: "waiting", href: `#/record/${q.record}`, act: "Respond" }));
     return out.sort((a, b) => a.rank - b.rank || (b.overdue || 0) - (a.overdue || 0) || (a.dueIn ?? -1) - (b.dueIn ?? -1) || (b.age || 0) - (a.age || 0) || (a.key < b.key ? -1 : 1));
   }
 
@@ -595,8 +606,8 @@
       if (!h.person) out.push({ key: r.id, kind: `${LABEL[type]} with no reviewer`, id: r.id, title: r.title, tdl: r.tdl, owner: null, role: h.role, age: age(v, r), href: HREF[type] + r.id });
       else if (type === "chain" && isStuck(v, r)) out.push({ key: r.id, kind: "Stuck procurement", id: r.id, title: r.title, tdl: r.tdl, owner: h.person, role: h.role, age: age(v, r), href: HREF.chain + r.id });
     }));
-    if (v.persona.id === "lead") v.recon.filter((b) => b.status !== "Resolved" && b.tdl && mine(tdlOf(s, b.tdl))).forEach((b) => out.push({ key: b.id, kind: "Reconciliation break", id: b.id, title: b.title, tdl: b.tdl, owner: b.owner, age: days(b.firstSeen, v.asOf), href: `#/financial/recon/${b.id}` }));
-    if (v.persona.id === "finance") v.recon.filter((b) => b.status !== "Resolved" && !own.has(b.id)).forEach((b) => out.push({ key: b.id, kind: "Reconciliation break", id: b.id, title: b.title, tdl: b.tdl, owner: b.owner, age: days(b.firstSeen, v.asOf), href: `#/financial/recon/${b.id}` }));
+    if (v.persona.id === "lead") v.recon.filter((b) => b.status !== "Resolved" && b.tdl && mine(tdlOf(s, b.tdl))).forEach((b) => out.push({ key: b.id, kind: "Reconciliation break", id: b.id, title: b.title, tdl: b.tdl, owner: b.owner, age: days(b.firstSeen, v.asOf), href: `#/record/${b.id}` }));
+    if (v.persona.id === "finance") v.recon.filter((b) => b.status !== "Resolved" && !own.has(b.id)).forEach((b) => out.push({ key: b.id, kind: "Reconciliation break", id: b.id, title: b.title, tdl: b.tdl, owner: b.owner, age: days(b.firstSeen, v.asOf), href: `#/record/${b.id}` }));
     return out.sort((a, b) => (a.owner ? 1 : 0) - (b.owner ? 1 : 0) || (b.overdue || b.age || 0) - (a.overdue || a.age || 0));
   }
 
@@ -630,7 +641,7 @@
     out.push({ id: "open", name: "Open Items", display: String(items.length), value: items.length,
       definition: "Records that are not finished and are assigned to you, or sit in a queue you own. Setup problems you own count too.",
       numerator: `${items.length} open records`, denominator: "None. This is a count.", period: "Right now", scope: `${v.person.name}, ${v.persona.label}`, source: "Workflow records and setup checks", refresh: "Every time the screen loads", owner: "You", threshold: `No item older than ${R.openItemAgeLimit} days`,
-      ok: old === 0, status: old ? `${plural(old, "item")} older than ${R.openItemAgeLimit} days` : `None older than ${R.openItemAgeLimit} days`, drill: "#/work", drillText: "See them in My Work" });
+      ok: old === 0, status: old ? `${plural(old, "item")} older than ${R.openItemAgeLimit} days` : `None older than ${R.openItemAgeLimit} days`, drill: "#/work", drillText: "See them in Work" });
 
     const closed = closedInPeriod(v);
     const spent = sum(closed, (d) => days(d.submittedOn, d.approvedOn));
@@ -638,7 +649,7 @@
     out.push({ id: "cycle", name: "Avg Cycle Time", display: cyc === null ? "Cannot compute" : `${cyc.toFixed(1)} days`, value: cyc,
       definition: v.internal ? "Average calendar days from first submission to final approval, for deliverables approved in the period." : "Average calendar days from the day government received it to final approval, for deliverables approved in the period.",
       numerator: `${spent} days added up`, denominator: `${plural(closed.length, "deliverable")} approved`, period: trail, scope, source: "Deliverable step history", refresh: "Every time the screen loads", owner: v.internal ? "Program admin" : "Program team", threshold: `${R.cycleTargetDays} days or fewer`,
-      ok: cyc !== null && cyc <= R.cycleTargetDays, status: cyc === null ? "No deliverable was approved in the period, so there is nothing to average" : cyc <= R.cycleTargetDays ? `Within the ${R.cycleTargetDays} day target` : `Over the ${R.cycleTargetDays} day target`, drill: "#/deliverables?f=all&lens=closed", drillText: "See the approved deliverables" });
+      ok: cyc !== null && cyc <= R.cycleTargetDays, status: cyc === null ? "No deliverable was approved in the period, so there is nothing to average" : cyc <= R.cycleTargetDays ? `Within the ${R.cycleTargetDays} day target` : `Over the ${R.cycleTargetDays} day target`, drill: "#/work?scope=all&module=deliverable&lens=closed", drillText: "See the approved deliverables" });
 
     const due = dueInPeriod(v);
     const good = due.filter((d) => d.state === "Approved" && d.approvedOn <= d.due).length;
@@ -646,14 +657,14 @@
     out.push({ id: "ontime", name: "On-Time Rate", display: rate === null ? "Cannot compute" : `${rate.toFixed(1)}%`, value: rate,
       definition: "Share of deliverables due in the period that were approved on or before the due date. Not approved yet counts as not on time.",
       numerator: `${good} approved on time`, denominator: `${plural(due.length, "deliverable")} due`, period: trail, scope, source: "Deliverable due and approval dates", refresh: "Every time the screen loads", owner: v.internal ? "TDL leads" : "Program team", threshold: `${R.onTimeTarget} percent or higher`,
-      ok: rate !== null && rate >= R.onTimeTarget, status: rate === null ? "Nothing was due in the period, so there is no rate" : rate >= R.onTimeTarget ? `Meets the ${R.onTimeTarget} percent target` : `Below the ${R.onTimeTarget} percent target`, drill: "#/deliverables?f=all&lens=due", drillText: "See what was due, late items flagged" });
+      ok: rate !== null && rate >= R.onTimeTarget, status: rate === null ? "Nothing was due in the period, so there is no rate" : rate >= R.onTimeTarget ? `Meets the ${R.onTimeTarget} percent target` : `Below the ${R.onTimeTarget} percent target`, drill: "#/work?scope=all&module=deliverable&lens=due", drillText: "See what was due, late items flagged" });
 
     if (v.internal) {
       const all = requiredRoles(s).length, open = openRoles(s), pct = all ? ((all - open.length) / all) * 100 : null;
       out.push({ id: "compliance", name: "Compliance", display: `${pct === 100 ? "100" : pct.toFixed(1)}%`, value: pct,
         definition: "Share of required workflow roles that have someone in them, across all active workflows.",
         numerator: `${all - open.length} roles filled`, denominator: `${all} required roles`, period: "Right now", scope: `${s.workflows.length} active workflows`, source: "Workflow setup in Admin", refresh: "Every time the screen loads", owner: "Program admin", threshold: "100 percent",
-        ok: open.length === 0, status: open.length ? `${plural(open.length, "role")} empty` : "Every required role is filled", missing: open.map((o) => `${o.wf.name}: ${o.step.name}`), drill: "#/admin?tab=workflows", drillText: "Open workflows" });
+        ok: open.length === 0, status: open.length ? `${plural(open.length, "role")} empty` : "Every required role is filled", missing: open.map((o) => `${o.wf.name}: ${o.step.name}`), drill: "#/admin?at=workflows", drillText: "Open workflows" });
     } else {
       out.push({ id: "compliance", name: "Compliance", display: "Not shown here", value: null,
         definition: "Share of required workflow roles that have someone in them.", numerator: "Not shown in this view", denominator: "Not shown in this view", period: "Right now", scope: "Internal team only", source: "Workflow setup in Admin", refresh: "Every time the screen loads", owner: "Program admin", threshold: "100 percent",
@@ -673,11 +684,11 @@
     const mapped = billed - sum(loose, (u) => u.billed);
     const link = (text, href) => ({ text, href });
     return [
-      { id: "roles", name: "Roles assigned", ok: !roles.length, result: `${need - roles.length} of ${need} required roles filled`, list: roles.map((r) => link(`${r.wf.name}: ${r.step.name} is empty`, `#/admin/workflows/${r.wf.id}`)) },
-      { id: "backups", name: "Backups named", ok: !backups.length, result: `${backNeed - backups.length} of ${backNeed} internal roles have a backup`, list: backups.map((r) => link(`${r.wf.name}: ${r.step.name} has no backup`, `#/admin/workflows/${r.wf.id}`)) },
-      { id: "gov", name: "Government approvers verified", ok: !unver.length, result: `${s.customers.length - unver.length} of ${s.customers.length} customers verified`, list: unver.map((c) => link(`${c.name} has no verified approver`, "#/admin?tab=roles")) },
-      { id: "templates", name: "Templates present", ok: !noTpl.length, result: `${s.workflows.length - noTpl.length} of ${s.workflows.length} workflows have one`, list: noTpl.map((w) => link(`${w.name} has no template`, "#/documents")) },
-      { id: "mapping", name: "Financial mapping coverage", ok: !loose.length, result: loose.length ? `${((Math.floor((mapped / billed) * 10000)) / 100).toFixed(2)}% of billed money has a project code` : "All billed money has a project code", list: loose.map((u) => { const b = s.recon.find((x) => x.ref === u.id); return link(u.desc, `#/financial/recon/${b.id}`); }) },
+      { id: "roles", name: "Roles assigned", ok: !roles.length, result: `${need - roles.length} of ${need} required roles filled`, list: roles.map((r) => link(`${r.wf.name}: ${r.step.name} is empty`, `#/admin/${r.wf.id}`)) },
+      { id: "backups", name: "Backups named", ok: !backups.length, result: `${backNeed - backups.length} of ${backNeed} internal roles have a backup`, list: backups.map((r) => link(`${r.wf.name}: ${r.step.name} has no backup`, `#/admin/${r.wf.id}`)) },
+      { id: "gov", name: "Government approvers verified", ok: !unver.length, result: `${s.customers.length - unver.length} of ${s.customers.length} customers verified`, list: unver.map((c) => link(`${c.name} has no verified approver`, "#/map?view=people")) },
+      { id: "templates", name: "Templates present", ok: !noTpl.length, result: `${s.workflows.length - noTpl.length} of ${s.workflows.length} workflows have one`, list: noTpl.map((w) => link(`${w.name} has no template`, "#/map?view=documents")) },
+      { id: "mapping", name: "Financial mapping coverage", ok: !loose.length, result: loose.length ? `${((Math.floor((mapped / billed) * 10000)) / 100).toFixed(2)}% of billed money has a project code` : "All billed money has a project code", list: loose.map((u) => { const b = s.recon.find((x) => x.ref === u.id); return link(u.desc, `#/record/${b.id}`); }) },
       { id: "import", name: "Deliverable import exceptions", ok: !s.importExceptions.length, result: s.importExceptions.length ? `${plural(s.importExceptions.length, "row")} held back` : "No rows held back", list: s.importExceptions.map((x) => link(`${x.title}. ${x.detail}`, null)) },
       { id: "training", name: "Training owner", ok: !!s.training.owner, result: s.training.owner ? `${s.people.find((p) => p.id === s.training.owner).name} since ${dateText(s.training.since)}` : "Nobody named", list: s.training.owner ? [] : [link("Name a training owner", null)] },
     ];
@@ -685,9 +696,7 @@
 
   /* Search. Built from the view, so it can only find what this persona may see. */
 
-  const TAB_TITLES = {
-    home: "Home", work: "My Work", tdls: "TDLs", deliverables: "Deliverables", travel: "Travel", procurement: "Procurement", financial: "Financial", documents: "Documents", admin: "Admin",
-  };
+const TAB_TITLES = { today: "Today", map: "Map", work: "Work", money: "Money", admin: "Admin" };
   function searchIndex(v) {
     const s = v.s, out = [];
     const person = (id) => (s.people.find((p) => p.id === id) || {}).name || "";
@@ -696,37 +705,37 @@
     const money = (m) => [m.ceiling, m.funded, m.billed, m.etc, m.eac, m.commitments, m.delta];
     const sels = Object.keys(SELECTIONS);
 
-    v.tdls.forEach((t) => add("TDLs", "TDLs", t.id, t.name, `${s.customers.find((c) => c.id === t.customer).name}, led by ${person(t.lead)}`, `#/tdls/${t.id}`, "", v.persona.id === "external" ? [] : v.internal ? sels.flatMap((x) => money(tdlMoney(v, t.id, x))) : money(tdlMoney(v, t.id))));
-    v.people.forEach((p) => add("People", v.internal ? "Admin" : "TDLs", p.id, p.name, p.title, `#/people/${p.id}`, ""));
+    v.tdls.forEach((t) => add("TDLs", "Map", t.id, t.name, `${s.customers.find((c) => c.id === t.customer).name}, led by ${person(t.lead)}`, `#/tdl/${t.id}`, "", v.persona.id === "external" ? [] : v.internal ? sels.flatMap((x) => money(tdlMoney(v, t.id, x))) : money(tdlMoney(v, t.id))));
+    v.people.forEach((p) => add("People", "Map", p.id, p.name, p.title, `#/person/${p.id}`, ""));
     v.deliverables.forEach((r) => add("Deliverables", "Deliverables", r.id, r.title, `${tname(r.tdl)}, ${r.state}`, HREF.deliverable + r.id, r.cdrl));
     v.tars.forEach((r) => add("Travel", "Travel", r.id, r.title, `${tname(r.tdl)}, ${r.state}`, HREF.tar + r.id, r.travelers.map(person).join(" "), [r.estimate]));
     v.trs.forEach((r) => add("Travel", "Travel", r.id, r.title, `${tname(r.tdl)}, ${r.state}`, HREF.tr + r.id, person(r.traveler), [r.actual]));
     v.chains.forEach((r) => add("Procurement", "Procurement", r.id, r.title, `${tname(r.tdl)}, ${r.state}`, HREF.chain + r.id, `${s.subs.find((x) => x.id === r.sub).name} ${r.code || ""}`, [r.amount, ...r.stages.map((x) => x.amount)]));
-    if (v.internal) v.subs.forEach((x) => add("Procurement", "Procurement", x.id, x.name, x.vendor ? `Subcontractor, ${x.vendor}` : "Subcontractor, no Vendor ID", "#/procurement?tab=vendors", ""));
-    v.vendors.forEach((x) => add("Procurement", "Procurement", x.id, x.name, "Vendor ID", "#/procurement?tab=vendors", ""));
-    v.codes.forEach((c) => add("Project codes", "Financial", c.id, c.name, `${tname(c.tdl)}, ${c.type}`, `#/financial/codes/${c.id}`, person(c.pm), sels.flatMap((x) => money(addUp(s, leavesUnder(s, c), x)))));
-    v.recon.forEach((b) => { const x = breakValues(s, b); add("Reconciliation", "Financial", b.id, b.title, `${b.scope}, ${b.status}`, `#/financial/recon/${b.id}`, b.ref, [x.a, x.b, x.delta]); });
+    v.subs.forEach((x) => add("Subcontractors", "Map", x.id, x.name, !v.internal ? "Subcontractor" : x.vendor ? `Subcontractor, ${x.vendor}` : "Subcontractor, no Vendor ID", `#/record/${x.id}`, ""));
+    v.vendors.forEach((x) => add("Subcontractors", "Map", x.id, x.name, "Vendor ID", `#/record/${x.id}`, ""));
+    v.codes.forEach((c) => add("Project codes", "Financial", c.id, c.name, `${tname(c.tdl)}, ${c.type}`, `#/record/${c.id}`, person(c.pm), sels.flatMap((x) => money(addUp(s, leavesUnder(s, c), x)))));
+    v.recon.forEach((b) => { const x = breakValues(s, b); add("Reconciliation", "Financial", b.id, b.title, `${b.scope}, ${b.status}`, `#/record/${b.id}`, b.ref, [x.a, x.b, x.delta]); });
     v.invoices.forEach((r) => add("Invoices", "Financial", r.id, r.title, r.state, HREF.invoice + r.id, "", [r.amount]));
     if (v.money) {
       const G = [["Total negotiated ceiling", v.money.negotiated], ["Exercised ceiling", v.money.exercised], ["Funded, contract file", v.money.contract], ["Funded, cost ledger", v.money.ledger], ["Funded, difference between sources", v.money.delta], ["Invoiced to date", v.money.invoiced], ["Billed, cost ledger", v.money.billed], ["Approved since the ledger last refreshed", v.money.pending]];
-      G.filter((g) => typeof g[1] === "number").forEach((g, i) => add("Totals", "Financial", "", g[0], "Task order", "#/financial", "", [g[1]]));
+      G.filter((g) => typeof g[1] === "number").forEach((g, i) => add("Totals", "Financial", "", g[0], "Task order", "#/money", "", [g[1]]));
     }
     if (v.internal) {
       sels.forEach((x) => {
         const t = moneyTable(s, x);
-        t.cats.forEach((c) => add("Totals", "Financial", "", c.cat.name, SELECTIONS[x].label, `#/financial?sel=${x}`, "category", money(c.m)));
-        if (t.unmapped.m.billed) add("Totals", "Financial", "", "Unmapped", SELECTIONS[x].label, `#/financial?sel=${x}`, "category", money(t.unmapped.m));
-        add("Totals", "Financial", "", "Task Order Total", SELECTIONS[x].label, `#/financial?sel=${x}`, "", money(t.total));
+        t.cats.forEach((c) => add("Totals", "Financial", "", c.cat.name, SELECTIONS[x].label, `#/money?sel=${x}&at=categories`, "category", money(c.m)));
+        if (t.unmapped.m.billed) add("Totals", "Financial", "", "Unmapped", SELECTIONS[x].label, `#/money?sel=${x}&at=categories`, "category", money(t.unmapped.m));
+        add("Totals", "Financial", "", "Task Order Total", SELECTIONS[x].label, `#/money?sel=${x}&at=categories`, "", money(t.total));
       });
-      s.carry.forEach((c) => add("Totals", "Financial", "", `${c.tdl} carry into option year 1`, "Opening balance and base year closeout", "#/financial?tab=carry", "", [c.opening, closeout(s, c.tdl), c.opening - closeout(s, c.tdl)]));
-      v.workflows.forEach((w) => add("Admin", "Admin", w.id, `${w.name} workflow`, workflowReady(s, w) ? "Ready" : "Not ready", `#/admin/workflows/${w.id}`, w.steps.map((x) => x.name).join(" ")));
-      v.importExceptions.forEach((x) => add("Admin", "Admin", x.id, x.title, "Import exception", "#/admin?tab=readiness", ""));
+      s.carry.forEach((c) => add("Totals", "Financial", "", `${c.tdl} carry into option year 1`, "Opening balance and base year closeout", "#/money?at=carry", "", [c.opening, closeout(s, c.tdl), c.opening - closeout(s, c.tdl)]));
+      v.workflows.forEach((w) => add("Admin", "Admin", w.id, `${w.name} workflow`, workflowReady(s, w) ? "Ready" : "Not ready", `#/admin/${w.id}`, w.steps.map((x) => x.name).join(" ")));
+      v.importExceptions.forEach((x) => add("Admin", "Admin", x.id, x.title, "Import exception", "#/admin", ""));
     }
-    v.documents.forEach((d) => add("Documents", "Documents", d.id, d.name, [d.type, tname(d.tdl)].filter(Boolean).join(", "), `#/documents/${d.id}`, person(d.owner)));
+    v.documents.forEach((d) => add("Documents", "Map", d.id, d.name, [d.type, tname(d.tdl)].filter(Boolean).join(", "), `#/record/${d.id}`, person(d.owner)));
     v.nav.forEach((n) => add("Screens", TAB_TITLES[n], "", TAB_TITLES[n], "Screen", `#/${n}`, ""));
-    const extra = [];
-    if (v.nav.includes("travel")) extra.push(["Trip reports", "Travel", "#/travel?tab=reports"]);
-    if (v.internal) extra.push(["Reconciliation queue", "Financial", "#/financial?tab=recon"], ["Invoices", "Financial", "#/financial?tab=invoices"], ["Option year carry", "Financial", "#/financial?tab=carry"], ["Subcontractors and vendors", "Procurement", "#/procurement?tab=vendors"], ["Workflows", "Admin", "#/admin?tab=workflows"], ["Readiness", "Admin", "#/admin?tab=readiness"], ["Roles and access", "Admin", "#/admin?tab=roles"], ["Program rules", "Admin", "#/admin?tab=rules"]);
+    const extra = [["Deliverables", "Work", "#/work?scope=all&module=deliverable"], ["Documents", "Map", "#/map?view=documents"], ["People", "Map", "#/map?view=people"]];
+    if (v.persona.id !== "external") extra.push(["Travel requests", "Work", "#/work?scope=all&module=tar"], ["Trip reports", "Work", "#/work?scope=all&module=tr"], ["Procurement", "Work", "#/work?scope=all&module=chain"], ["Invoices", "Work", "#/work?scope=all&module=invoice"], ["Financial", "Money", "#/money"], ["Subcontractors and vendors", "Map", "#/map?view=vendors"]);
+    if (v.internal) extra.push(["Reconciliation queue", "Money", "#/money?at=recon"], ["Option year carry", "Money", "#/money?at=carry"], ["Workflows", "Admin", "#/admin?at=workflows"], ["Readiness", "Admin", "#/admin"], ["Program rules", "Admin", "#/admin?at=rules"]);
     extra.forEach(([t, m, h]) => add("Screens", m, "", t, "Screen", h, ""));
     return out;
   }
@@ -770,7 +779,7 @@
     moneyTable, moneyGlance, tdlMoney, addUp, leavesUnder, breakValues, findBreaks, closeout, health,
     searchIndex, search, groupHits, closedInPeriod, dueInPeriod,
     isLate, isSoon, isStuck, isTerminal, age, days, addDays, plural, find, isGovStep,
-    FILTERS, GROUPS, SELECTIONS, CHAIN_STATES, TYPES, LABEL, HREF, TAB_TITLES,
+    FILTERS, GROUPS, SELECTIONS, CHAIN_STATES, TYPES, dateText, personaOf, LABEL, HREF, TAB_TITLES,
   };
   root.GroundModel = api;
   if (typeof module !== "undefined") module.exports = api;

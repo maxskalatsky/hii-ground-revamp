@@ -501,9 +501,47 @@ const importExceptions = [{ id: "IX-1", title: "Import row 118 has no due date",
 const training = { owner: "U-02", since: "2026-07-06" };
 const rules = { dueSoonDays: 14, stuckDays: 30, trailingDays: 90, cycleTargetDays: 15, onTimeTarget: 90, burnWatch: 95, lateForAtRisk: 3, changeFeedDays: 7, openItemAgeLimit: 14 };
 
+/* V2 additions. All worked out by rule, after everything else, so V1 records keep their IDs and values. */
+// Org: who sits where and who they answer to.
+const ORG = { "U-01": ["Program office", null], "U-02": ["Program office", "U-01"], "U-09": ["Finance", "U-01"], "U-10": ["Finance", "U-09"], "U-11": ["Finance", "U-09"] };
+people.forEach((p) => {
+  const [team, boss] = ORG[p.id] || (p.persona === "lead" ? ["Delivery", "U-01"] : p.persona === "gov" ? ["Government", null] : ["Stakeholders", null]);
+  p.team = team; p.reportsTo = boss;
+});
+// Workshare: the part of a TDL each subcontractor carries. A subcontractor works where it has a chain.
+const workshare = [];
+subs.forEach((sub, i) => tdls.forEach((t, k) => {
+  if (chains.some((c) => c.sub === sub.id && c.tdl === t.id)) workshare.push({ id: `WS-${workshare.length + 1}`, sub: sub.id, tdl: t.id, pct: 4 + ((i * 5 + k * 3) % 11) });
+}));
+// Last visit, so What changed has a starting line for each persona.
+const visits = { admin: "2027-01-12 17:30", lead: "2027-01-12 17:30", finance: "2027-01-11 17:30", gov: "2027-01-11 17:30", external: "2027-01-08 17:30" };
+// Breaks, documents, workflows, and subcontractors get a history too, so a change to any of them can be shown.
+const hist = (rec, at, actor, action, before, after, noteText, gov) => { rec.audit = rec.audit || []; log(rec, at, actor, action, before, after, gov, noteText); };
+recon.forEach((b) => hist(b, `${b.firstSeen} 09:10`, b.owner, "Found the break", "None", "Open"));
+hist(recon[1], "2027-01-13 14:22", "U-10", "Added a note", "Open", "In progress", recon[1].note);
+documents.forEach((d, i) => hist(d, `${d.updated} ${String(9 + (i % 7)).padStart(2, "0")}:${String((i * 13) % 60).padStart(2, "0")}`, d.owner, d.state === "Final" ? "Published it" : "Saved a draft", d.state === "Final" ? "Draft" : "None", d.state, "", d.state === "Final" && d.audience !== "internal"));
+workflows.forEach((w) => { w.audit = []; });
+hist(workflows[2], `${ROLES_CLEARED} 09:05`, "U-01", "Cleared the Travel step", "Assigned", "Empty", "The contact list was rebuilt and the holder moved off the task order workflow.");
+hist(workflows[2], `${ROLES_CLEARED} 09:06`, "U-01", "Cleared the Project Lead step", "Assigned", "Empty", "The contact list was rebuilt and the holder moved off the task order workflow.");
+subs.forEach((x) => { x.audit = []; });
+hist(subs[7], "2026-12-29 10:40", "U-09", "Could not match a Vendor ID", "None", "Unmatched");
+
+// The Map is a snapshot by design. These are the counts on the day it was taken, replayed from the history.
+const SNAP = "2027-01-12";
+const openOn = (r) => r.audit.some((a) => a.at.slice(0, 10) <= SNAP) && !(r.approvedOn && r.approvedOn <= SNAP);
+const snapshot = { asOf: SNAP, tdls: tdls.map((t) => {
+  const notDone = deliverables.filter((d) => d.tdl === t.id && !(d.approvedOn && d.approvedOn <= SNAP));
+  return { tdl: t.id, late: notDone.filter((d) => d.due < SNAP).length, soon: notDone.filter((d) => d.due >= SNAP && (toMs(d.due) - toMs(SNAP)) / DAY <= 14).length, tars: tars.filter((r) => r.tdl === t.id && openOn(r)).length, trs: trs.filter((r) => r.tdl === t.id && openOn(r)).length };
+}) };
+// Purchases closed before this queue began. Days spent on each leg, for the cycle views.
+const purchaseHistory = [];
+["2026-07", "2026-08", "2026-09", "2026-10", "2026-11", "2026-12"].forEach((m, i) => {
+  for (let k = 0; k < 6; k += 1) purchaseHistory.push({ tdl: tdls[(i * 5 + k * 7) % 12].id, month: m, closed: onBiz(`${m}-${String(3 + k * 4).padStart(2, "0")}`), romToRip: 7 + ((i * 3 + k * 5) % 9) + (k === 5 ? 9 : 0), ripToApproval: 9 + ((i * 4 + k * 3) % 11) + (i > 3 ? 4 : 0), approvalToPo: 3 + ((i * 2 + k * 3) % 6) + (k === 2 && i === 4 ? 14 : 0) });
+});
+
 const program = { name: "Meridian Task Order", asOf: AS_OF, period: "OY1", contractFileAsOf: "2027-01-12", ledgerAsOf: "2027-01-14", invoicesAsOf: "2027-01-14" };
 
-const out = { program, rules, periods: PERIODS, personas, people, customers, tdls: tdls.map(({ product, ...t }) => t), workflows, deliverables, tars, trs, vendors, subs, chains, categories, codes, unmapped, contractFunding, carry, recon, invoices, documents, announcements, actionItems, requests, invites, importExceptions, training };
+const out = { program, rules, periods: PERIODS, personas, people, customers, tdls: tdls.map(({ product, ...t }) => t), workflows, deliverables, tars, trs, vendors, subs, chains, categories, codes, unmapped, contractFunding, carry, recon, invoices, documents, announcements, actionItems, requests, invites, importExceptions, training, workshare, visits, snapshot, purchaseHistory };
 let text = "// Generated by scripts/make-seed.js. Invented data only: every name, code, and figure here is made up.\n// This is the one seed file. Every screen reads from it.\nvar GROUND_SEED = {\n";
 for (const [k, v] of Object.entries(out)) {
   text += Array.isArray(v) ? `${k}: [\n${v.map((r) => JSON.stringify(r)).join(",\n")}\n],\n` : `${k}: ${JSON.stringify(v)},\n`;

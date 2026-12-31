@@ -20,12 +20,36 @@ Prove, with a playable prototype, that the HII Ground workflow core can carry a 
 - v1 build: the approval trail is the one repeated visual. Round steps are internal, square steps are government. It always says who has it and for how long.
 - v1 build: status red, amber, and green are not in the SPEC.md palette, so three dark shades were added. Each one also has a shape and words.
 
+### V2 decisions
+
+- The sentence is the interface. Each surface opens with one true sentence built from the data, and every clause is a link. V1 opened with a task order name and a list.
+- Five places instead of nine: Today, Map, Work, Money, Admin. Home and My Work became Today. Deliverables, Travel, Procurement, and invoices became Work. TDLs, people, subcontractors, and documents became Map.
+- Color means status only. The navy bar, blue headings, and tinted table headers are gone. Blue is kept for things you can click.
+- The queue, the sentence, the map, and the helper all read `js/orient.js`. A count can only be made in one place, so two screens cannot disagree.
+- Map counts are live, with a dated snapshot beside them. When they differ, the tile shows both and the difference. This is the Program View weakness turned into a feature.
+- Travel requests and trip reports are always two numbers. They have different owners.
+- Records open in a drawer beside the page, and also have a full page. The drawer is in the address, so back and refresh work.
+- What changed starts from a last visit date in the seed, then from the moment someone says they are caught up. It does not clear itself just because the page was opened.
+- The helper follows rules over the data. It is one function, `answer(view, question)`, so a model could sit behind it later. It never answers without a citation.
+- Contracts were frozen before five lanes built in parallel: `docs/CONTRACTS-V2.md`. The V2 invariants were written by the integrator before any lane started. No lane touched `scripts/`.
+
+### Where a principle beat a V1 screen
+
+| V1 | V2 | Principle |
+|---|---|---|
+| Nine nav items, one per module | Five places | Consolidation over navigation |
+| Deliverables table first, 25 rows | A list grouped by who is blocked, table is a choice | Cards over tables by default |
+| TDL detail with seven tabs | One scroll, money first | Each place complete |
+| Financial in four tabs, full grid | One scroll, grid closed until asked | Simple areas for the eye |
+| Home with six boxes of equal weight | One hero, then modules the person arranges | One primary thing per area |
+| Health ignored stuck purchases and empty travel steps | Both now count as Watch | The sentence must be true |
+
 ## Invented past evidence
 
 The real screens for these have not been captured. Layout, fields, and rules are made up for the prototype.
 
 - TDL detail: the whole layout, header, and tabs.
-- TDL health: At risk is 3 or more late. Watch is anything late, an open break, or burn above 95 percent.
+- TDL health: At risk is 3 or more late. Watch is anything late, an open break, a stuck purchase, a travel request with no reviewer, or burn above 95 percent.
 - Travel request and trip report fields: travelers, place, dates, purpose, estimate, actual cost.
 - A third TAR step, Government approval, after the Travel and Project Lead steps. SPEC.md needs a government approver to act on travel, and both named roles are empty on purpose.
 - Who sits in every workflow step, and that government steps follow the customer.
@@ -40,20 +64,25 @@ The real screens for these have not been captured. Layout, fields, and rules are
 - Metric targets: 15 days, 90 percent, 14 day item age. SPEC.md asks for a threshold and does not give one.
 - Extra seeded problems beyond the spec list: one subcontractor with no Vendor ID, one held import row, one role with no backup. Each gives a required check something true to find.
 
+Added in V2, also invented: teams and who reports to whom, workshare percents, last visit dates, the Jan 12 snapshot, 36 past purchases for the timing views, histories on breaks, documents, and workflows, and the glossary wording.
+
 ## Save-format keys
 
 DO NOT RENAME THESE KEYS. Renaming one drops what people saved. They live in this browser only. Nothing syncs and nothing is sent.
 
 - `hiiGround.v1.persona`: the persona last chosen.
 - `hiiGround.v1.changes`: approvals, edits, and notes, as a list of actions.
-- `hiiGround.v1.views`: saved Deliverables views, by persona.
-- `hiiGround.v1.columns`: hidden columns, by table.
+- `hiiGround.v2.layout`: Today modules, their order, size, and what is hidden, by persona.
+- `hiiGround.v2.density`: comfortable or compact, by persona.
+- `hiiGround.v2.seen`: when each persona last said they were caught up.
+- `hiiGround.v2.views`: saved Work views, by persona. V1 views pointed at screens that are gone, so they start fresh.
+- `hiiGround.v2.columns`: hidden table columns, by table.
 
 Each value is `{"v":1,"data":...}`. A value that cannot be read is ignored and the page loads without it.
 
 ## Libraries
 
-The page uses none. No outside fonts, scripts, or calls. The checks use Node 22 and playwright 1.63.0 with Chrome, on the builder's machine only.
+No script libraries. No outside fonts, scripts, or calls. One font file ships in the repo: Public Sans, from the `@fontsource-variable/public-sans` 6.0.2 package, under the SIL Open Font License 1.1, license text in `fonts/`. Delete the `@font-face` line in `css/app.css` and the page falls back to the system font. The checks use Node 22 and playwright 1.63.0 with Chrome, on the builder's machine only.
 
 ## What did not work
 

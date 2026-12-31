@@ -24,7 +24,7 @@
     clock: '<circle cx="8" cy="8" r="5.8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 4.8V8l2.4 1.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
   };
   const STATUS = {
-    Approved: ["done", "good"], "On track": ["done", "good"], Ready: ["done", "good"], Resolved: ["done", "good"], Active: ["done", "good"], Final: ["done", "good"], Pass: ["done", "good"], Matched: ["done", "good"], Invoiced: ["done", "good"], Answered: ["done", "good"], Agrees: ["done", "good"],
+    Approved: ["done", "good"], "On track": ["done", "good"], "Needs you": ["warn", "bad"], Visible: ["done", "good"], Ready: ["done", "good"], Resolved: ["done", "good"], Active: ["done", "good"], Final: ["done", "good"], Pass: ["done", "good"], Matched: ["done", "good"], Invoiced: ["done", "good"], Answered: ["done", "good"], Agrees: ["done", "good"],
     "In Review": ["active", "info"], "RIP approved": ["active", "info"], "PO issued": ["active", "info"], "In progress": ["active", "info"],
     Submitted: ["sent", "info"], "RIP submitted": ["sent", "info"], "ROM submitted": ["sent", "info"], "Sent, waiting for reply": ["sent", "info"],
     Scheduled: ["idle", "quiet"], Draft: ["draft", "quiet"],
@@ -49,7 +49,7 @@
   }
 
   /* Browser only storage. If it is blocked, everything still works until the tab closes. */
-  const KEYS = { persona: "hiiGround.v1.persona", changes: "hiiGround.v1.changes", views: "hiiGround.v1.views", columns: "hiiGround.v1.columns" };
+  const KEYS = { persona: "hiiGround.v1.persona", changes: "hiiGround.v1.changes", views: "hiiGround.v2.views", columns: "hiiGround.v2.columns", layout: "hiiGround.v2.layout", density: "hiiGround.v2.density", seen: "hiiGround.v2.seen" };
   const memory = {};
   const store = {
     KEYS,
@@ -113,7 +113,7 @@
     const tools = `<div class="tools">
       <span class="count" role="status">${o.countText || plural(rows.length, o.noun || "record")}</span>
       ${o.extraTools || ""}
-      <details class="menu"><summary>Columns</summary><div class="pop"><p>Shown in the table and in the export.</p>${o.cols.map((c) => `<label><input type="checkbox" data-act="col" data-table="${o.id}" data-k="${c.k}" id="col-${o.id}-${c.k}"${cols.includes(c) ? " checked" : ""}${c.freeze || force.has(c.k) ? " disabled" : ""}> ${esc(c.label)}</label>`).join("")}</div></details>
+      <details class="menu" id="cols-${o.id}"><summary>Columns</summary><div class="pop"><p>Shown in the table and in the export.</p>${o.cols.map((c) => `<label><input type="checkbox" data-act="col" data-table="${o.id}" data-k="${c.k}" id="col-${o.id}-${c.k}"${cols.includes(c) ? " checked" : ""}${c.freeze || force.has(c.k) ? " disabled" : ""}> ${esc(c.label)}</label>`).join("")}</div></details>
       <button type="button" class="btn" data-act="export" data-table="${o.id}">Export this view</button></div>`;
     if (!rows.length) return `${tools}<div class="empty"><p>${esc(o.empty || "Nothing matches these filters.")}</p></div>`;
     return `${tools}<div class="scroll" tabindex="0" role="region" aria-label="${esc(o.name)}"><table class="grid${sel ? " has-pick" : ""}" id="t-${o.id}"><thead><tr>${sel ? `<th class="pick fz" scope="col">${picks.length ? `<input type="checkbox" data-act="pick-all" id="pick-all" aria-label="Select everything on this page waiting on you"${picks.every((r) => sel.set.has(r.id)) ? " checked" : ""}>` : '<span class="sr">Select</span>'}</th>` : ""}${head}</tr></thead><tbody>${body}</tbody></table></div>
@@ -151,5 +151,33 @@
     clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("on"), 5000);
   }
 
-  root.GroundUI = { esc, date, shortDate, stampText, money, pct, plural, status, trail, store, table, live, csvOf, download, dialog, closeDialog, toast, hiddenCols };
+  /* V2 parts. Every surface is made of these. See docs/CONTRACTS-V2.md. */
+  const link = (href, text, cls) => `<a href="${href}"${cls ? ` class="${cls}"` : ""}>${esc(text)}</a>`;
+  const opts = (list, on) => list.map(([val, text]) => `<option value="${esc(val)}"${String(on === undefined || on === null ? "" : on) === String(val) ? " selected" : ""}>${esc(text)}</option>`).join("");
+  const nameOf = (v, id) => (v.s.people.find((p) => p.id === id) || {}).name || "";
+  const known = (v, id) => v.people.some((p) => p.id === id);
+  // A person link, or "Program team" when this view may not see the name.
+  const who = (v, id) => (!id ? "" : known(v, id) ? link(`#/person/${id}`, nameOf(v, id)) : "Program team");
+  const tdlLink = (v, id) => (id && v.tdls.some((t) => t.id === id) ? link(`#/tdl/${id}`, id) : "Task order");
+  const dayText = (n) => (n === 0 ? "today" : plural(n, "day"));
+  // Live numbers are counted from records now. Snapshot numbers were true on their date.
+  const fresh = (kind, d) => `<span class="fresh" data-fresh="${kind}">${kind === "live" ? "Live" : "Snapshot"}, ${esc(shortDate(d))}</span>`;
+  const clauses = (parts, tail) => { const l = parts.map((p, i) => `<a class="cl cl-${p.tone || "plain"}" href="${p.href}"${p.key ? ` data-part="${p.key}" data-n="${p.n}"` : ""}>${esc(i ? p.text : M.cap(p.text))}</a>`); return (l.length < 2 ? l.join("") : l.length === 2 ? l.join(" and ") : `${l.slice(0, -1).join(", ")}, and ${l[l.length - 1]}`) + (tail || "."); };
+  // The hero: a verdict in words, then one true sentence. o: { verdict, tone, parts, lead, rest, side }
+  const hero = (o) => `<section class="hero"><div><p class="verdict">${status(o.verdict)}${o.context ? `<span>${o.context}</span>` : ""}</p><h1 class="say" tabindex="-1">${o.parts && o.parts.length ? clauses(o.parts) : esc(o.lead)}</h1>${o.rest ? `<p class="say-2">${o.rest}</p>` : ""}</div>${o.side ? `<div class="hero-side">${o.side}</div>` : ""}</section>`;
+  const mod = (o) => `<section class="mod${o.cls ? ` ${o.cls}` : ""}"${o.id ? ` id="${o.id}"` : ""}${o.attrs || ""}><header class="mod-h"><h2>${esc(o.title)}${o.n === undefined ? "" : ` <span class="n">${o.n}</span>`}</h2>${o.fresh || ""}${o.actions || ""}</header><div class="mod-b">${o.body}</div></section>`;
+  // A section of a one scroll page. It remembers whether it was open.
+  const sec = (o) => `<details class="sec" id="${o.id}" data-keep="${o.id}"${o.open === false ? "" : " open"}><summary><h2>${esc(o.title)}${o.n === undefined ? "" : ` <span class="n">${o.n}</span>`}</h2><span class="sec-s">${o.summary || ""}</span>${o.fresh || ""}</summary><div class="sec-b">${o.body}</div></details>`;
+  const teach = (o) => `<div class="teach"><p><b>${esc(o.what)}</b></p><p>${esc(o.who)}</p>${o.good ? `<p>${esc(o.good)}</p>` : ""}</div>`;
+  const big = (o) => `<div class="big"${o.attrs || ""}><b>${o.href ? link(o.href, o.value) : esc(o.value)}</b><span>${esc(o.label)}</span>${o.note ? `<small>${o.note}</small>` : ""}</div>`;
+  const meter = (n, label) => (n === null || n === undefined ? "n/a" : `<span class="meter" role="img" aria-label="${esc(label || "Percent burn")} ${pct(n)}"><i style="width:${Math.min(100, n).toFixed(1)}%"></i></span> ${pct(n)}`);
+  const facts = (rows) => `<dl class="facts">${rows.filter(Boolean).map(([k, val]) => `<div><dt>${esc(k)}</dt><dd>${val}</dd></div>`).join("")}</dl>`;
+  const seg = (items, on, label) => `<nav class="seg" aria-label="${esc(label)}">${items.map((t) => `<a href="${t.href}"${t.id === on ? ' aria-current="true"' : ""}>${esc(t.name)}${t.n === undefined ? "" : ` <span class="n">${t.n}</span>`}</a>`).join("")}</nav>`;
+  // One line of work. The number on the left is the thing to read first.
+  function row(o) {
+    return `<li class="row${o.tone ? ` row-${o.tone}` : ""}" data-key="${esc(o.key || o.id || "")}"${o.attrs || ""}>${o.pick || ""}<span class="row-n"><b>${esc(o.num === undefined || o.num === null ? "" : o.num)}</b>${esc(o.unit || "")}</span><span class="row-m"><a href="${o.href}">${esc(o.title)}</a><span class="row-d">${o.detail || ""}</span></span><span class="row-s">${o.side || ""}</span></li>`;
+  }
+  const count = (w) => (w.overdue ? { num: w.overdue, unit: w.overdue === 1 ? "day late" : "days late", tone: "bad" } : typeof w.dueIn === "number" ? { num: w.dueIn, unit: w.dueIn === 1 ? "day left" : "days left" } : w.age === 0 ? { num: "Today", unit: "" } : typeof w.age === "number" ? { num: w.age, unit: w.age === 1 ? "day" : "days" } : { num: "", unit: "" });
+
+  root.GroundUI = { link, opts, nameOf, known, who, tdlLink, dayText, fresh, clauses, hero, mod, sec, teach, big, meter, facts, seg, row, count, esc, date, shortDate, stampText, money, pct, plural, status, trail, store, table, live, csvOf, download, dialog, closeDialog, toast, hiddenCols };
 })(window);

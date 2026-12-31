@@ -4,7 +4,7 @@
 cd "$(dirname "$0")/.." || exit 1
 fail=0
 section() { printf '\n%s\n' "$1"; }
-build="index.html css js data scripts"
+build="index.html css js data scripts docs/CONTRACTS-V2.md"
 
 section "Seed"
 tmp=$(mktemp)
@@ -12,7 +12,7 @@ node scripts/make-seed.js "$tmp" && cmp -s "$tmp" data/seed.js && echo "pass  Se
 rm -f "$tmp"
 
 section "Copy and boundaries"
-dash=$(git ls-files -co --exclude-standard | grep -vE '\.(png|jpg)$' | node -e '
+dash=$(git ls-files -co --exclude-standard | grep -vE '\.(png|jpg|woff2)$' | node -e '
   const fs = require("fs");
   fs.readFileSync(0, "utf8").split("\n").filter(Boolean).forEach((f) => fs.readFileSync(f, "utf8").split("\n").forEach((l, i) => { if (/[\u2012-\u2015]|&[mn]dash;/.test(l)) console.log(`      ${f}:${i + 1}`); }));')
 [ -z "$dash" ] && echo "pass  No em or en dashes in any file" || { echo "FAIL  Long dashes found"; echo "$dash"; fail=1; }
@@ -26,8 +26,11 @@ else
   echo "UNTESTED  No denylist given. Set AUDIT_DENYLIST to the list of real terms from the capture notes."
 fi
 
-section "Invariants"
+section "V1 invariants, file unchanged since V1"
 node scripts/check-invariants.js || fail=1
+
+section "V2 invariants"
+node scripts/check-v2.js || fail=1
 
 section "Browser"
 node scripts/pilot.js; code=$?
