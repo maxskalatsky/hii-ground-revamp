@@ -4,7 +4,7 @@ Goal, decisions and why, what did not work, what is next. Reasons live here beca
 
 ## Goal
 
-Prove, with a playable prototype, that the HII Ground workflow core can carry a product wrapper worth using: orientation in two clicks, metrics defined, exceptions surfaced, search throughout. The comparison point is the real tool as captured Dec 31, 2026: 13 nav sections, undefined metrics, Open Items showing 0 while roles sat unassigned, a funded reconciliation warning, unmapped money, 1,841 deliverables.
+Prove, with a playable prototype, that the HII Ground workflow core can carry a product wrapper worth using: orientation in two clicks, metrics defined, exceptions surfaced, search throughout. The comparison point is the real tool as captured: many nav sections, undefined metrics, open items showing zero while roles sat unassigned, a funded reconciliation warning, unmapped money, deliverables at scale.
 
 ## Decisions
 

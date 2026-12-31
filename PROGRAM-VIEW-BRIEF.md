@@ -1,6 +1,6 @@
 # Program View brief for Archi: what to fuse, structure only
 
-This brief describes the real LOGIX Program View structurally so the Map layer fuses the right thing. No real names, TDL codes, people, or figures appear here or may appear in the build. Invented equivalents only, Meridian Task Order.
+This brief describes the real Program View structurally so the Map layer fuses the right thing. No real names, TDL codes, people, or figures appear here or may appear in the build. Invented equivalents only, Meridian Task Order.
 
 ## What Program View is
 

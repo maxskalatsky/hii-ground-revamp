@@ -66,7 +66,7 @@ Search sits in the header on every screen, searches TDLs, people, deliverables, 
 
 - Queue at scale: total, scheduled, submitted, in review, approved, rejected, late, due soon, with the real tool's filter set kept: Late or Due Soon, Your Review, All, Late, Due Soon, Scheduled, Submitted, In Review, Approved, Rejected.
 - Search by CDRL, date range, saved views, export of the current view.
-- Bulk approve for items in the same state and step, with a confirmation that lists exactly what will change. Mass approval was a named JNEO need at 5,000-plus scale.
+- Bulk approve for items in the same state and step, with a confirmation that lists exactly what will change. Mass approval is a named user need at large scale.
 - Detail: submission, workflow step history, version history, rejection loop with reason, government visibility state, audit trail with actor, timestamp, before, after.
 - Aging on every open item. Assignee load visible to admin.
 
@@ -165,4 +165,4 @@ The builder does not edit these checks to pass them.
 
 ## Open evidence, widens scope when captured
 
-Priority order: TDL detail full scroll; procurement list and one RIP detail; TAR create, TAR approve, TR submit; deliverable submission detail with rejection loop and audit; Reconcile Codes screen and one unmapped break; user access roles and external invite; Home as government user and as TDL lead; metric definition source; Martha change spreadsheet; roadmap and backlog. Screenshots only if allowed inside HII. Structure and labels enough, values can be masked.
+Priority order: TDL detail full scroll; procurement list and one RIP detail; TAR create, TAR approve, TR submit; deliverable submission detail with rejection loop and audit; Reconcile Codes screen and one unmapped break; user access roles and external invite; Home as government user and as TDL lead; metric definition source; Change-request spreadsheet; roadmap and backlog. Screenshots only if allowed inside the customer environment. Structure and labels enough, values can be masked.
