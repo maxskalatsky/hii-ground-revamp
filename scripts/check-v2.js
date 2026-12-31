@@ -26,7 +26,8 @@ function suite(s, tag) {
     const mineTotal = M.workItems(v).filter((w) => w.attention).length, said = h.parts.reduce((a, x) => a + x.n, 0);
     if (mineTotal !== said) bad.push(`${p} has ${mineTotal} things to do and says ${said}`);
     const lateHere = v.deliverables.filter((d) => d.state !== "Approved" && d.due < v.asOf).map((d) => d.id), known = new Set([...h.all, ...h.others].flatMap((x) => x.keys));
-    lateHere.forEach((id) => { if (p !== "lead" && !known.has(id)) bad.push(`${p} says the rest is on track, but ${id} is late`); });
+    lateHere.filter((id) => p !== "lead" || M.get(v, M.get(v, id).tdl).lead === v.person.id).forEach((id) => { if (!known.has(id)) bad.push(`${p} says the rest is on track, but ${id} is late`); });
+    if (p === "lead" && !h.rest.includes("on the TDLs you lead")) bad.push("lead sentence claims more than the TDLs they lead");
     if ((h.verdict === "On track") !== (!h.all.length && !h.others.length)) bad.push(`${p} verdict ${h.verdict}`);
     return bad;
   }));

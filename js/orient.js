@@ -57,8 +57,11 @@
     const parts = top.concat(n ? [{ key: "rest", scope: "mine", n, keys: left.flatMap((p) => p.keys), tone: "warn", text: `${some(n, "smaller thing needs", "smaller things need")} you`, href: "#/work?scope=mine" }] : []);
     const verdict = mine.length ? "Needs you" : others.length ? "Watch" : "On track";
     const lead = parts.length ? `${cap(join(parts.map((p) => p.text)))}.` : "Nothing needs you.";
-    const rest = `${others.length ? `With other people: ${join(others.map((p) => p.text))}. ` : ""}Everything else is on track.`;
-    return { verdict, tone: mine.some((p) => p.tone === "bad") ? "bad" : mine.length || others.length ? "warn" : "good", parts, others, all: mine, lead, rest, text: `${lead} ${rest}` };
+    // The closing line claims no more than this persona's sentence covers.
+    const scope = { lead: " on the TDLs you lead", gov: " sent to government", external: " shared with you" }[v.persona.id] || "";
+    const tail = `Everything${mine.length || others.length ? " else" : ""}${scope} is on track.`;
+    const rest = `${others.length ? `With other people: ${join(others.map((p) => p.text))}. ` : ""}${tail}`;
+    return { verdict, tone: mine.some((p) => p.tone === "bad") ? "bad" : mine.length || others.length ? "warn" : "good", parts, others, all: mine, lead, tail, rest, text: `${lead} ${rest}` };
   }
 
   // The same idea for one TDL. Counts match the TDL's own records.

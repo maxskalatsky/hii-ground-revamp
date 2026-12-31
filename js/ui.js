@@ -113,7 +113,7 @@
     const tools = `<div class="tools">
       <span class="count" role="status">${o.countText || plural(rows.length, o.noun || "record")}</span>
       ${o.extraTools || ""}
-      <details class="menu"><summary>Columns</summary><div class="pop"><p>Shown in the table and in the export.</p>${o.cols.map((c) => `<label><input type="checkbox" data-act="col" data-table="${o.id}" data-k="${c.k}" id="col-${o.id}-${c.k}"${cols.includes(c) ? " checked" : ""}${c.freeze || force.has(c.k) ? " disabled" : ""}> ${esc(c.label)}</label>`).join("")}</div></details>
+      <details class="menu" id="cols-${o.id}"><summary>Columns</summary><div class="pop"><p>Shown in the table and in the export.</p>${o.cols.map((c) => `<label><input type="checkbox" data-act="col" data-table="${o.id}" data-k="${c.k}" id="col-${o.id}-${c.k}"${cols.includes(c) ? " checked" : ""}${c.freeze || force.has(c.k) ? " disabled" : ""}> ${esc(c.label)}</label>`).join("")}</div></details>
       <button type="button" class="btn" data-act="export" data-table="${o.id}">Export this view</button></div>`;
     if (!rows.length) return `${tools}<div class="empty"><p>${esc(o.empty || "Nothing matches these filters.")}</p></div>`;
     return `${tools}<div class="scroll" tabindex="0" role="region" aria-label="${esc(o.name)}"><table class="grid${sel ? " has-pick" : ""}" id="t-${o.id}"><thead><tr>${sel ? `<th class="pick fz" scope="col">${picks.length ? `<input type="checkbox" data-act="pick-all" id="pick-all" aria-label="Select everything on this page waiting on you"${picks.every((r) => sel.set.has(r.id)) ? " checked" : ""}>` : '<span class="sr">Select</span>'}</th>` : ""}${head}</tr></thead><tbody>${body}</tbody></table></div>

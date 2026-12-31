@@ -8,7 +8,7 @@
 
   let persona = store.get("persona", "admin");
   if (!SEED.personas.some((p) => p.id === persona)) persona = "admin";
-  let state, view, index, route = { path: [], q: {} }, lastPath = null, lastOpen = "";
+  let state, view, index, route = { path: [], q: {} }, lastPath = null, lastOpen = "", lastAt = "";
   const sel = new Set(), kept = {};
 
   function refresh() { view = M.view(state, persona); index = M.searchIndex(view); }
@@ -51,7 +51,9 @@
     const make = G.records[M.kindOf(id)];
     if (!make || !M.get(view, id)) return null;
     const r = make(ctxOf(mode), id);
-    return { ...r, html: `<article class="rec" data-record="${esc(id)}">${r.html}</article>` };
+    // Every record says how fresh it is, even when its own markup does not.
+    const live = r.html.includes("data-fresh") ? "" : `<p class="rec-live">${U.fresh("live", view.asOf)}</p>`;
+    return { ...r, html: `<article class="rec" data-record="${esc(id)}">${r.html}${live}</article>` };
   }
   function screen() {
     const [a, b] = route.path, ctx = ctxOf("page"), is = (kind) => M.kindOf(b) === kind && M.get(view, b);
@@ -104,10 +106,13 @@
       window.scrollTo(0, 0);
       if (lastPath !== null && !route.q.open) { const h = main.querySelector("h1"); if (h) h.focus({ preventScroll: true }); }
     }
-    const at = route.q.at && document.getElementById(route.q.at);
-    if (at && (moved || nav) && !route.q.open) { if (at.tagName === "DETAILS") at.open = true; at.scrollIntoView({ block: "start" }); }
+    // Jump to a section when the address first names it, not on every later change.
+    if (route.q.at && (moved || (nav && route.q.at !== lastAt)) && !route.q.open) jump(route.q.at);
+    lastAt = route.q.at || "";
     lastPath = path;
   }
+
+  function jump(id) { const el = document.getElementById(id); if (!el) return; if (el.tagName === "DETAILS") el.open = true; el.scrollIntoView({ block: "start" }); }
 
   /* The drawer sits beside the page, so the list behind it stays usable. ?open=ID shows any record. */
   function drawer(moved) {
@@ -207,6 +212,9 @@
 
   document.addEventListener("click", (e) => {
     document.querySelectorAll("details.menu[open]").forEach((d) => { if (!d.contains(e.target)) d.open = false; });
+    // A link to the section already in the address still takes you there.
+    const same = e.target.closest("a[href^='#/']");
+    if (same && same.getAttribute("href") === location.hash && route.q.at) { e.preventDefault(); jump(route.q.at); }
     const el = e.target.closest("[data-act]");
     if (el && !el.matches("form, input, select, textarea") && G.hooks.on[el.dataset.act]) G.hooks.on[el.dataset.act](el, e, api);
   });

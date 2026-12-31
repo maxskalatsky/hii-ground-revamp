@@ -16,10 +16,11 @@ Invented data only. No real program data, no real people, no real task orders an
 
 ## Layout
 
-- `SPEC.md`: demo objectives, scope, invariants, acceptance checks. The gate before any build.
-- `NOTES.md`: decisions and why, what did not work, what is next.
+- `SPEC-V2.md`, `SPEC.md`: goals, scope, invariants, acceptance checks. V1 invariants still apply.
+- `NOTES.md`: decisions and why, trades, storage keys, what is invented.
+- `docs/CONTRACTS-V2.md`: routes, components, and design rules every surface follows.
 - `index.html`: the prototype. Open it from any web server, no build step.
 - `data/seed.js`: the one seed file every screen reads. Written by `scripts/make-seed.js`.
-- `js/model.js`: the rules. Who sees what, how records move, how numbers are counted.
-- `js/ui.js`, `js/screens-*.js`, `js/app.js`: tables, screens, routing. `css/app.css`: styles.
+- `js/model.js`: who sees what, how records move, how numbers are counted. `js/orient.js`: the sentence, the queue, what changed, and the map.
+- `js/app.js`, `js/ground.js`, `js/ui.js`: the shell and shared parts. `js/screens-*.js`, `js/canvas.js`, `js/helper.js`, `js/palette.js`: the surfaces.
 - `scripts/check.sh`: every check. Needs Node, plus the playwright package and Chrome for the browser part.
