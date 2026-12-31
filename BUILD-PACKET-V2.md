@@ -52,3 +52,16 @@ Calm, spacious, confident. One hero per screen. Whitespace groups, type hierarch
 ## Report format
 
 PR description: what was built, screenshots every surface, consolidation counts versus v1, check output, tested versus untested, design trades, decisions needing Max taste, blockers. Short.
+
+## Swarm split, approved by Max Dec 31, 2026
+
+Archi splits this build into parallel agents by surface, one integrator, Sarah checks, merge stays Max. Split:
+
+1. Today and modular canvas: health sentence, needs-you queue, what-changed, hide, reorder, resize, per-persona layout.
+2. Map layer: TDL tiles, org, subcontractors, links into transactions, count reconciliation.
+3. TDL story and work queue: one-scroll story, consolidated approvals, record drawer, bulk approve.
+4. Money: one view, categories, project codes, reconciliation queue, unmapped, mapping coverage.
+5. Admin readiness, helper, command palette: readiness board, visual workflow path, helper citations, keyboard first.
+6. Integrator: seed extension, shared design system and components, routing, scripts/check.sh and pilot, final PR. Integrator merges lanes, resolves conflicts, owns the report.
+
+Contracts freeze before parallel work starts: seed schema, design tokens, component rules, route names, invariant list. No lane edits a check to pass it. Lanes report blockers to the integrator, integrator reports to Max in the PR. Taste conflicts go to Max, not settled by vote.
