@@ -49,7 +49,7 @@
   }
 
   /* Browser only storage. If it is blocked, everything still works until the tab closes. */
-  const KEYS = { persona: "hiiGround.v1.persona", changes: "hiiGround.v1.changes", views: "hiiGround.v2.views", columns: "hiiGround.v2.columns", layout: "hiiGround.v2.layout", density: "hiiGround.v2.density", seen: "hiiGround.v2.seen" };
+  const KEYS = { persona: "hiiGround.v1.persona", changes: "hiiGround.v1.changes", views: "hiiGround.v2.views", columns: "hiiGround.v2.columns", layout: "hiiGround.v21.layout", density: "hiiGround.v2.density", seen: "hiiGround.v2.seen" };
   const memory = {};
   const store = {
     KEYS,
