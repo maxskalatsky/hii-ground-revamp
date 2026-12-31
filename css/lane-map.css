@@ -43,7 +43,7 @@
 .tile-n a:hover { color: var(--link2); text-decoration: underline; }
 .tile-risk .tile-n { gap: 6px 30px; margin-top: 18px; }
 .tile-risk .tile-n a { font-size: 30px; }
-.tile-n .zero a { color: #717a86; }
+.tile-n .zero a { color: var(--quiet); }
 .tile-was { font-size: 13px; color: var(--ink2); margin-top: 8px; }
 .tile-foot { display: flex; justify-content: space-between; gap: 6px 16px; margin-top: auto; padding-top: 12px; font-size: 13px; color: var(--quiet); }
 .tile-foot a { color: var(--ink2); text-decoration-color: var(--line2); }

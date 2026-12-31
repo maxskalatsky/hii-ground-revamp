@@ -66,7 +66,8 @@
   }
 
   function chrome() {
-    const here = { tdl: "map", person: "map", record: "work" }[route.path[0]] || route.path[0], n = M.workItems(view).length;
+    const home = { subcontractor: "map", vendor: "map", document: "map", recon: "money", code: "money", definition: "" }, kind = M.kindOf(route.path[1] || "");
+    const here = route.path[0] === "record" ? (kind in home ? home[kind] : "work") : { tdl: "map", person: "map" }[route.path[0]] || route.path[0], n = M.workItems(view).length;
     $("#nav").innerHTML = view.nav.map((k) => `<a href="#/${k}"${k === here ? ' aria-current="page"' : ""}>${M.TAB_TITLES[k]}${k === "work" ? ` <span class="n">${n}</span>` : ""}</a>`).join("");
     $("#persona").innerHTML = state.personas.map((p) => `<option value="${p.id}"${p.id === persona ? " selected" : ""}>${esc(p.label)}, ${esc(U.nameOf(view, p.person))}</option>`).join("");
     $("#changes").textContent = state.log.length ? `${M.plural(state.log.length, "change")} saved in this browser only.` : "Changes save in this browser only.";

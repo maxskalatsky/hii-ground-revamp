@@ -436,7 +436,7 @@
       if (!test(v, P) || (allowed && [...P.sig].some((x) => !allowed.includes(x)))) continue;
       const a = fn(v, P, opts || {});
       if (!a) continue;
-      const cites = [...new Set(a.cites.filter(Boolean))].map((id) => [id, M.get(v, id)]).filter((x) => x[1]).map(([id, r]) => ({ id, label: r.title || r.term || r.name, href: M.hrefOf(id) }));
+      const cites = [...new Set(a.cites.filter(Boolean))].map((id) => [id, M.get(v, id)]).filter((x) => x[1]).map(([id, r]) => ({ id, label: M.kindOf(id) === "person" ? r.name : r.title || r.term || r.name, href: M.hrefOf(id) }));
       const text = a.text.replace(/\s+/g, " ").replace(/([.?!])\.+/g, (m, end) => end).trim();
       // No citation, no answer. The same goes for any ID this view cannot open.
       const stray = (text.match(/\b(?:TAR|TR|PC|DOC|INV|WF|T|D|V|S|U|R|P)-[\w-]*\d\w*\b/g) || []).some((id) => !M.get(v, id));

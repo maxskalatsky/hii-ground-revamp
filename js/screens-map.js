@@ -215,7 +215,7 @@
 
   const DRAW = { tdls: tdlView, people: peopleView, vendors: vendorView, documents: docView };
   G.screens.map = (ctx) => {
-    let view = DRAW[ctx.q.view] ? ctx.q.view : "tdls";
+    let view = Object.prototype.hasOwnProperty.call(DRAW, ctx.q.view || "") ? ctx.q.view : "tdls";
     if (view === "vendors" && !ctx.v.subs.length) view = "tdls";
     return { title: `Map, ${VIEWS.find((x) => x[0] === view)[1]}`, html: `<div class="map map-${view}">${DRAW[view](ctx)}</div>` };
   };

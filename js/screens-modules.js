@@ -196,7 +196,7 @@
   const tableView = (ctx, scope, items, can) => U.table({ id: "work", name: `Work ${SCOPES.find((x) => x[0] === scope)[1].toLowerCase()}`, noun: "record", rows: items, cols: columns(ctx, scope), q: ctx.q, rowId: (w) => w.id, select: can.length ? { can: (w) => w.canApprove, set: ctx.sel } : null, show: { closed: ["took", "approvedOn"], due: ["ontime", "due", "approvedOn"] }[ctx.q.lens], empty: "Nothing matches these filters." });
 
   function savedViews(ctx) {
-    const all = U.store.get("views", {})[ctx.v.persona.id], list = Array.isArray(all) ? all : [];
+    const all = U.store.get("views", {})[ctx.v.persona.id], list = goodViews(all);
     return `<details class="menu" id="views"><summary class="btn">Saved views${list.length ? ` <span class="n">${list.length}</span>` : ""}</summary><div class="pop">${list.length ? `<ul class="views">${list.map((x, i) => `<li><a href="${esc(url(Object.fromEntries(new URLSearchParams(x.query))))}" data-act="work-view-open" data-i="${i}">${esc(x.name)}</a><button type="button" class="linkish" data-act="work-view-drop" data-i="${i}" id="drop-view-${i}" aria-label="Delete the view ${esc(x.name)}">Delete</button></li>`).join("")}</ul>` : "<p>A view keeps the scope, filters, sort, and columns you have now. Name it and it stays here.</p>"}
       <form data-act="work-view-save"><label>Name this view <input name="name" required maxlength="40" id="view-name" autocomplete="off"></label><button class="btn primary">Save view</button></form><p class="muted">Saved in this browser only.</p></div></details>`;
   }
@@ -254,7 +254,9 @@
 
   G.on("work-more", (el, e, api) => { const m = moreOf(api.ctx().q); m[el.dataset.g] = (m[el.dataset.g] || 0) + 1; api.setQ({ more: Object.entries(m).map(([k, n]) => `${k}-${n}`).join(".") }, true); });
   G.on("work-keep", (el, e, api) => { api.sel.clear(); el.dataset.ids.split(",").filter(Boolean).forEach((id) => api.sel.add(id)); api.draw(); });
-  const viewsOf = (api) => { const all = api.store.get("views", {}), p = api.ctx().v.persona.id; return { all, p, list: Array.isArray(all[p]) ? all[p] : [] }; };
+  // Saved views come from browser storage, so anything malformed is dropped.
+  function goodViews(l) { return Array.isArray(l) ? l.filter((x) => x && typeof x.name === "string" && typeof x.query === "string") : []; }
+  const viewsOf = (api) => { const all = api.store.get("views", {}), p = api.ctx().v.persona.id; return { all, p, list: goodViews(all[p]) }; };
   G.on("work-view-open", (el, e, api) => { const x = viewsOf(api).list[+el.dataset.i], cols = api.store.get("columns", {}); if (x && Array.isArray(x.columns)) cols.work = x.columns; else delete cols.work; api.store.set("columns", cols); });
   G.on("work-view-drop", (el, e, api) => { const { all, p, list } = viewsOf(api); const [gone] = list.splice(+el.dataset.i, 1); all[p] = list; api.store.set("views", all); api.draw(); api.toast(`Deleted the view ${gone.name}.`); });
   G.submit("work-view-save", (f, d, api) => {
