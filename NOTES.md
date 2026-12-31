@@ -25,3 +25,4 @@ Nothing yet. First build has not started; SPEC.md is the gate.
 1. Max reviews SPEC.md demo objectives and v1 scope.
 2. Missing screens land as Max captures them: TDL detail, RIP to ROM to PO, TAR and trip report flows, deliverable audit, unmapped money, roles and external views, metric definitions, Martha spreadsheet. Each one widens what v1 can honestly recreate.
 3. Archi build packet goes out only after spec approval.
+- Dec 31, 2026, Max: Claude does all design in code for this build. No Gemini concept stills. Portal design is layout, states, and tables, judged playable, not from stills. Gemini slice, if ever, is decoration after v1 proves orientation.
