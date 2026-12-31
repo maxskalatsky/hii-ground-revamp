@@ -3,24 +3,36 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HII Ground Revamp</title>
-<style>
-  body { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: #f7f9fb; color: #1a1a1a; margin: 0; padding: 48px 24px; }
-  main { max-width: 640px; margin: 0 auto; }
-  h1 { color: #0d2d6b; font-size: 28px; margin: 0 0 8px; }
-  p { line-height: 1.55; color: #374151; }
-  .tag { display: inline-block; background: #003560; color: #fff; font-size: 12px; font-weight: 600; letter-spacing: .04em; padding: 4px 10px; border-radius: 999px; text-transform: uppercase; }
-  .card { background: #fff; border: 1px solid #e2eaf0; border-radius: 12px; padding: 20px 24px; margin-top: 24px; }
-</style>
+<title>HII Ground revamp prototype</title>
+<meta name="description" content="Prototype on invented data. Not connected to any real system.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/app.css">
 </head>
 <body>
-<main>
-  <span class="tag">Prototype</span>
-  <h1>HII Ground Revamp</h1>
-  <p>Front-end revamp prototype, rebuilt around user questions instead of system taxonomy. Invented data only. No real program data, no real people, no connection to any real system.</p>
-  <div class="card">
-    <p><strong>Status:</strong> spec draft under review. The v1 build starts after the demo objectives and scope in SPEC.md are approved. This page is the placeholder the build will replace.</p>
+<header class="top">
+  <div class="bar">
+    <a class="brand" href="#/home">HII Ground <span>Prototype, invented data</span></a>
+    <div class="searchbox">
+      <label class="sr" for="search">Search everything</label>
+      <input id="search" type="search" role="combobox" aria-expanded="false" aria-controls="results" aria-autocomplete="list" autocomplete="off" placeholder="Search a name, ID, document, or dollar figure">
+      <div id="results" role="listbox" aria-label="Search results" hidden></div>
+      <span class="sr" role="status" id="search-count"></span>
+    </div>
+    <label class="viewing">Viewing as <select id="persona"></select></label>
   </div>
-</main>
+  <nav id="nav" class="nav" aria-label="Main"></nav>
+</header>
+<main id="main"></main>
+<footer class="foot"><p>Demo date Jan 15, 2027. Every person, code, and figure is made up. Roles are shown, not enforced. <span id="changes"></span> <button type="button" class="linkish" id="reset" data-act="reset" hidden>Reset the demo</button></p></footer>
+<dialog id="dlg" aria-label="Details"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<noscript><p>This prototype needs JavaScript.</p></noscript>
+<script src="data/seed.js"></script>
+<script src="js/model.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/screens-home.js"></script>
+<script src="js/screens-modules.js"></script>
+<script src="js/screens-money.js"></script>
+<script src="js/app.js"></script>
 </body>
 </html>
