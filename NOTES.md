@@ -72,3 +72,4 @@ The page uses none. No outside fonts, scripts, or calls. The checks use Node 22 
 
 1. Max decides the open items in the v1 pull request.
 2. Missing screens land as Max captures them. The order is in SPEC.md under Open evidence.
+- Dec 31, 2026, Max: v1 uplifted current state, still looks like an older enterprise tool. V2 direction: modular design principles, top tier usability, simple areas for the eye, consolidate when needed, Program View fused as map layer. No full-tool video or product requirements, pipe dream build, Archi dreams big inside boundaries. SPEC-V2.md and BUILD-PACKET-V2.md written.
