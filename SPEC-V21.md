@@ -1,6 +1,6 @@
 # Spec: Revamp v2.1 correction, Program View front door
 
-Status: ready for build. Max verdict Dec 31, 2026 on v2 live: feels worse, where is the Logix Program connection. Diagnosis agreed: v2 fused data underneath and buried the orientation layer. Today opens as a text inbox, Map sits one click away, only At risk TDLs get cards, org and subcontractors are tabs, procurement timing gone, no Program View identity. V2.1 fixes structure, not polish. It does not need to be perfect. Playable and fast.
+Status: ready for build. Max verdict Dec 31, 2026 on v2 live: feels worse, where is the program connection. Diagnosis agreed: v2 fused data underneath and buried the orientation layer. Today opens as a text inbox, Map sits one click away, only At risk TDLs get cards, org and subcontractors are tabs, procurement timing gone, no Program View identity. V2.1 fixes structure, not polish. It does not need to be perfect. Playable and fast.
 
 ## Correction in one line
 
