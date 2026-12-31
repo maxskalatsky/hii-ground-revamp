@@ -2,7 +2,7 @@
 
 Sarah sequences and owns acceptance. Archi decomposes inside the task. Same VP of Engineering criteria as repo builds, plus the light verify pass on synthetic data only. Sarah QA and Max UAT unchanged. No merge, no publish without Max.
 
-Reminder that travels with every HII build packet: Archi cannot see HII systems or a governing repo. SPEC-V2.md, SPEC.md, and the synthetic dataset are the whole world.
+Reminder that travels with every HII build packet: Archi cannot see HII systems or a governing repo. SPEC-V2.md, SPEC.md, PROGRAM-VIEW-BRIEF.md, and the synthetic dataset are the whole world. The brief describes the real Program View structurally; structure transfers, data does not.
 
 ## Goal
 
