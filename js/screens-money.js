@@ -90,8 +90,8 @@
   /* The slim bar that follows once the glance is out of sight */
   let barOn = false;
   function summary(ctx, jumps) {
-    const { v, q } = ctx, g = v.money, n = openBreaks(v).length, one = (label, x, more) => `<span class="mb-f"><span>${label}</span> <b>${money(x)}</b>${more || ""}</span> `;
-    return `<div class="money-bar${barOn ? " on" : ""}" id="money-bar"><div class="mb-in"><div class="mb-figs">${one("Exercised ceiling", g.exercised)}${one("Funded", g.contract, v.internal && g.delta ? ` <a href="${here(q, { at: "recon" })}">${status("Differs", "Sources differ")}</a>` : "")}${v.internal ? `${one("Billed", g.billed)}<span class="mb-f"><a href="${here(q, { at: "recon" })}">${n ? status("Late", `${plural(n, "break")} open`) : status("Resolved", "No breaks open")}</a></span>` : one("Invoiced", g.invoiced)}</div><nav aria-label="Money sections">${jumps.map(([id, name]) => `<a href="${here(q, { at: id })}">${name}</a>`).join("")}</nav></div></div>`;
+    const { v, q } = ctx, g = v.money, n = openBreaks(v).length, one = (label, x, kind, d, more) => `<span class="mb-f"><span>${label}</span> <b>${money(x)}</b> <small data-fresh="${kind}" title="${kind === "live" ? "Live" : "Snapshot"}, ${U.date(d)}">${U.shortDate(d)}</small>${more || ""}</span> `, p = v.program;
+    return `<div class="money-bar${barOn ? " on" : ""}" id="money-bar"><div class="mb-in"><div class="mb-figs">${one("Ceiling", g.exercised, "snapshot", p.contractFileAsOf)}${one("Funded", g.contract, "snapshot", p.contractFileAsOf, v.internal && g.delta ? ` <a href="${here(q, { at: "recon" })}">${status("Differs", "Sources differ")}</a>` : "")}${v.internal ? `${one("Billed", g.billed, "snapshot", p.ledgerAsOf)}<span class="mb-f"><a href="${here(q, { at: "recon" })}">${n ? status("Late", `${plural(n, "break")} open`) : status("Resolved", "No breaks open")}</a></span>` : one("Invoiced", g.invoiced, "live", v.asOf)}</div><nav aria-label="Money sections">${jumps.map(([id, name]) => `<a href="${here(q, { at: id })}">${name}</a>`).join("")}</nav></div></div>`;
   }
 
   /* Categories: where the money sits, one line each */

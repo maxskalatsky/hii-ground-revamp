@@ -38,12 +38,13 @@ main[data-surface=money] .st svg, .m-two .st svg, .m-buys .st svg { transform: t
 .money-bar { position: fixed; left: 0; right: 0; top: 0; padding-top: 64px; z-index: 18; background: var(--wash); border-bottom: 1px solid var(--line2); font-size: var(--fs); visibility: hidden; opacity: 0; transition: opacity .15s, visibility 0s .15s; }
 .money-bar.on { visibility: visible; opacity: 1; transition: opacity .15s; }
 .mb-in { max-width: 1344px; margin: 0 auto; padding: 8px 32px 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px 32px; }
-.mb-figs, .mb-in nav { display: flex; align-items: baseline; gap: 22px; white-space: nowrap; }
+.mb-figs, .mb-in nav { display: flex; align-items: baseline; gap: 17px; white-space: nowrap; }
 .mb-f > span:first-child { color: var(--quiet); }
 .mb-f b { font-weight: 500; }
+.mb-f small { font-size: 12px; color: var(--quiet); }
 .mb-f a { text-decoration: none; }
 .mb-f a:hover .st { text-decoration: underline; }
-.mb-in nav { gap: 18px; }
+.mb-in nav { gap: 15px; }
 
 /* Controls above a section */
 .m-ctl { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-bottom: 16px; }
